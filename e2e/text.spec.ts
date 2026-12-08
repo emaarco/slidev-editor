@@ -98,3 +98,18 @@ test('never offers code blocks for text editing', async ({ page }) => {
   await slide.locator('pre').first().hover()
   await expect(page.locator('.sae-outline')).toHaveCount(0)
 })
+
+test('edits the caption of a component whose drawing opens in an editor', async ({ page }) => {
+  const slide = await openSlide(page, 5)
+  const caption = slide.getByText('A figure that shows an .excalidraw.svg', { exact: true })
+  await caption.hover()
+  await expect(page.locator('.sae-outline__label')).toHaveText('Edit text')
+  await slide.locator('svg').first().hover()
+  await expect(page.locator('.sae-outline__label')).toHaveText('Open in Excalidraw')
+
+  await startEditing(page, caption)
+  await page.keyboard.type(' file')
+  await page.keyboard.press('Enter')
+  await expect(lastNotification(page)).toContainText('attribute `caption`')
+  expect(await readDeckFile('chapter')).toContain('caption="A figure that shows an .excalidraw.svg file"')
+})

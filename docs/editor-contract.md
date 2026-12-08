@@ -4,6 +4,9 @@ The contract lets any Slidev addon offer a specialised editor for something on a
 diagram, Excalidraw for a drawing, a form for a chart's data. In edit mode the person clicks the component, the host
 (`slidev-addon-editor`) opens a window, your adapter runs its editor inside it, and the host saves the file.
 
+The BPMN and Excalidraw editors that come with the addon are written against the same contract, with no private access
+(`packages/editor/src/editors`; a test keeps them to the public API).
+
 ## Responsibilities
 
 | The host does | The adapter does |
@@ -83,7 +86,8 @@ deck-relative gets the base, same-origin absolute URLs become their path. Anythi
 ## Conflicts and priority
 
 - **Different candidates:** the innermost claimed candidate wins, whatever the priorities.
-- **Same candidate:** the adapter with the highest `priority` wins; on a tie, the one registered first.
+- **Same candidate:** the adapter with the highest `priority` wins; on a tie, the one registered first. Built-in
+  editors use priority 0, so an addon takes over a component from them with `priority: 1`.
 - **Text in a claimed component:** text that shows one of the component's own string props, such as a
   `<Figure caption>` or a `<Card title>`, is edited as text on the slide; the rest of the component opens the editor.
 - **Same id:** registering a second adapter with an id already in use throws. Ids are global; prefix yours
