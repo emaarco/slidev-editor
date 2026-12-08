@@ -4,7 +4,7 @@ title: Diagrams open in their editor
 eyebrow: Imported chapter
 ---
 
-Click the BPMN diagram to open it in the BPMN modeler, edit, **Save**, close.
+Click the BPMN diagram to open it in the BPMN modeler, change it and click **Save**.
 
 <Bpmn bpmnFilePath="/recruitment.bpmn" height="300px" />
 

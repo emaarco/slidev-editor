@@ -58,7 +58,7 @@ test('edits text of an imported slide in the imported file', async ({ page }) =>
   await page.keyboard.type(' Done.')
   await page.keyboard.press('Enter')
   await expect(lastNotification(page)).toContainText('chapter/01-diagrams/01-diagrams.md')
-  expect(await readDeckFile('chapter')).toContain('edit, **Save**, close. Done.')
+  expect(await readDeckFile('chapter')).toContain('change it and click **Save**. Done.')
 })
 
 test('Escape cancels without writing anything', async ({ page }) => {
