@@ -1,5 +1,5 @@
 // Fails when the demo deck's production build carries anything of the edit mode: the endpoints, the editor
-// window or the registry. Run after `slidev build` (npm run build does).
+// window, the registry or an editor library. Run after `slidev build` (npm run build does).
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -9,6 +9,8 @@ const FORBIDDEN = [
   'sae-window',
   'registerEditorAdapter',
   'already registered',
+  'bpmn-js/lib/Modeler',
+  '@excalidraw/excalidraw',
   'data-slidev-addon-editor',
 ]
 

@@ -11,6 +11,17 @@ updates:
       prefix-development: 'chore'
       include: 'scope'
     open-pull-requests-limit: 10
+    # React stays on 18 until Excalidraw's own dependencies accept 19: with React 19, npm's peer resolution loops
+    # forever when a deck installs the addon (see "React 18" in docs/architecture.md).
+    ignore:
+      - dependency-name: 'react'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'react-dom'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react-dom'
+        update-types: ['version-update:semver-major']
     cooldown:
       default-days: 7
       semver-major-days: 14

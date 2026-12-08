@@ -7,6 +7,8 @@ const DECK = join(import.meta.dirname, '../examples/demo')
 export const deckFiles = {
   slides: join(DECK, 'slides.md'),
   chapter: join(DECK, 'chapter/01-diagrams/01-diagrams.md'),
+  bpmn: join(DECK, 'public/recruitment.bpmn'),
+  excalidraw: join(DECK, 'chapter/01-diagrams/resources/service.excalidraw.svg'),
   text: join(DECK, 'public/hello.txt'),
 } as const
 
