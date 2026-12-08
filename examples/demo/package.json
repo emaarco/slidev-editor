@@ -13,6 +13,7 @@
     "@slidev/cli": "53.2.1",
     "slidev-addon-diagram-js": "2.19.2",
     "slidev-addon-editor": "*",
+    "slidev-addon-editor-diagram-js": "*",
     "slidev-addon-text-file-editor": "*",
     "vue": "3.5.46"
   },

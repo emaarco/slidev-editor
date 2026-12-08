@@ -15,7 +15,8 @@
     "types": ["node", "vite/client"],
     "paths": {
       "@slidev/client": ["./types/slidev-client.d.ts"],
-      "@slidev/client/state/storage.ts": ["./types/slidev-client.d.ts"]
+      "@slidev/client/state/storage.ts": ["./types/slidev-client.d.ts"],
+      "slidev-addon-diagram-js/src/*": ["./types/slidev-addon-diagram-js.d.ts"]
     }
   },
   "include": [

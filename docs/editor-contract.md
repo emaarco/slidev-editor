@@ -223,5 +223,8 @@ export default defineAppSetup(async () => {
 }
 ```
 
+A full-size example is [`packages/editor-diagram-js`](../packages/editor-diagram-js): five adapters that open the
+modelers of slidev-addon-diagram-js and use the `candidate` in `mount` to pass a component's `engine` on.
+
 A deck then lists `slidev-addon-text-file-editor` under `addons:`. The demo deck does, and the end-to-end test
 `third-party adapter` opens, edits, saves and reloads such a file.

@@ -8,6 +8,7 @@ const FORBIDDEN = [
   '__slidev-addon-editor/',
   'sae-window',
   'registerEditorAdapter',
+  'diagram-js-wardley-map',
   'already registered',
   'bpmn-js/lib/Modeler',
   '@excalidraw/excalidraw',
