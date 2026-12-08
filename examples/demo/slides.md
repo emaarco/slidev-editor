@@ -7,6 +7,7 @@ eyebrow: slidev-addon-editor
 addons:
   - slidev-addon-diagram-js
   - slidev-addon-editor
+  - slidev-addon-editor-diagram-js
   - slidev-addon-text-file-editor
 # Chapter resources are served at /resources/<chapter>/… (see vite.config.ts);
 # this tells the editors which file such a URL is.
@@ -58,3 +59,25 @@ const answer = 42
 ```
 
 <TextFile src="/hello.txt" />
+
+---
+layout: content
+title: Decisions and maps
+eyebrow: slidev-addon-editor-diagram-js
+---
+
+<div class="grid grid-cols-2 gap-6">
+  <DmnDrd dmnFilePath="/dinner.dmn" height="320px" />
+  <WardleyMap wardleyMapFilePath="/tea-shop.owm" height="320px" />
+</div>
+
+---
+layout: content
+title: Teams and events
+eyebrow: slidev-addon-editor-diagram-js
+---
+
+<div class="grid grid-cols-2 gap-6">
+  <TeamTopologies teamTopologiesFilePath="/online-shop.tt" height="320px" />
+  <EventStorming eventStormingFilePath="/order-checkout.storm" height="320px" />
+</div>

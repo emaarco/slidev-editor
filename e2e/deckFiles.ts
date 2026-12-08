@@ -10,6 +10,10 @@ export const deckFiles = {
   bpmn: join(DECK, 'public/recruitment.bpmn'),
   excalidraw: join(DECK, 'chapter/01-diagrams/resources/service.excalidraw.svg'),
   text: join(DECK, 'public/hello.txt'),
+  dmn: join(DECK, 'public/dinner.dmn'),
+  wardley: join(DECK, 'public/tea-shop.owm'),
+  teamTopologies: join(DECK, 'public/online-shop.tt'),
+  eventStorming: join(DECK, 'public/order-checkout.storm'),
 } as const
 
 export type DeckFile = keyof typeof deckFiles
