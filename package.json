@@ -1,0 +1,21 @@
+{
+  "name": "slidev-addon-editor-workspace",
+  "private": true,
+  "type": "module",
+  "description": "Workspace for slidev-addon-editor: in-slide text editing and an open editor contract for Slidev, with BPMN and Excalidraw editors.",
+  "workspaces": [
+    "packages/*",
+    "examples/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2"
+  }
+}
