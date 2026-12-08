@@ -1,0 +1,11 @@
+import type { ResolvedSlidevOptions } from '@slidev/types'
+import { editorPlugin } from '../src/server/index.ts'
+
+/**
+ * Slidev calls this with its resolved options, which carry the parsed slides and their source files. Editing is
+ * offered in `slidev dev` only, and not at all when the deck sets `editor: false`.
+ */
+export default (options: ResolvedSlidevOptions) => {
+  if (options.mode !== 'dev' || options.data.config.editor === false) return []
+  return [editorPlugin(options)]
+}

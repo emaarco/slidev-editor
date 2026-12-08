@@ -23,10 +23,21 @@
     "node": ">=22.12",
     "slidev": ">=53.0.0"
   },
+  "exports": {
+    "./package.json": "./package.json"
+  },
   "files": [
-    "src"
+    "src",
+    "setup",
+    "global-top.vue",
+    "custom-nav-controls.vue"
   ],
+  "peerDependencies": {
+    "@slidev/cli": ">=53.0.0",
+    "vue": "^3.5.0"
+  },
   "dependencies": {
+    "@vueuse/core": "^15.1.0",
     "markdown-exit": "^2.1.3",
     "yaml": "^2.9.1"
   }
