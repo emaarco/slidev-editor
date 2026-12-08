@@ -18,6 +18,6 @@
     "vue": "3.5.46"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "1.2.161"
+    "@iconify-json/lucide": "1.2.163"
   }
 }
