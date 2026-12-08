@@ -7,6 +7,13 @@ eyebrow: slidev-addon-editor
 addons:
   - slidev-addon-diagram-js
   - slidev-addon-editor
+  - slidev-addon-text-file-editor
+# Chapter resources are served at /resources/<chapter>/… (see vite.config.ts);
+# this tells the editors which file such a URL is.
+editorAddon:
+  assets:
+    - url: /resources/:chapter/*
+      file: chapter/:chapter/resources/*
 ---
 
 # Edit **your slides** where they are
@@ -49,3 +56,5 @@ This is slide {{ $slidev.nav.currentPage }}: the number is computed, so this par
 // Code blocks are never edited in place.
 const answer = 42
 ```
+
+<TextFile src="/hello.txt" />

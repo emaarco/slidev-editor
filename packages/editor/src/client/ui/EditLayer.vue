@@ -1,52 +1,74 @@
 <script setup lang="ts">
+import { useDarkMode } from '@slidev/client'
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { EditApi } from '../api/EditApi.ts'
+import { editCandidatesAt } from '../dom/editCandidates.ts'
+import { isPropText } from '../dom/propText.ts'
 import { type ActiveSlide, activeSlideOf } from '../dom/slideDom.ts'
 import { textElementAt } from '../dom/textElements.ts'
 import { editModeEnabled } from '../editMode.ts'
+import { EditorSession } from '../editors/EditorSession.ts'
+import { type AdapterMatch } from '../registry/EditorRegistry.ts'
+import { editorRegistry } from '../registry/sessionRegistry.ts'
 import { SlidevBridge } from '../slidev/SlidevBridge.ts'
 import { TextEditSession } from '../text/TextEditSession.ts'
+import EditorWindow from './EditorWindow.vue'
 import NotificationStack from './NotificationStack.vue'
 import { Notifications } from './Notifications.ts'
 
-interface Target {
-  readonly element: HTMLElement
-  readonly slide: ActiveSlide
-}
+type Target =
+  | {
+      readonly kind: 'editor'
+      readonly element: Element
+      readonly slide: ActiveSlide
+      readonly matches: readonly AdapterMatch[]
+    }
+  | { readonly kind: 'text'; readonly element: HTMLElement; readonly slide: ActiveSlide }
 
 const bridge = new SlidevBridge()
 const api = new EditApi()
 const notifications = new Notifications()
+const { isDark } = useDarkMode()
 
 const active = computed(() => editModeEnabled.value && bridge.isEditableView())
 const hovered = shallowRef<{ rect: DOMRect; label: string } | null>(null)
+const editor = shallowRef<{ session: EditorSession; unlockShortcuts: () => void } | null>(null)
 let textSession: TextEditSession | null = null
 let starting = false
 
 function targetAt(element: Element | null): Target | null {
   const slide = activeSlideOf(element)
   if (!element || !slide) return null
+  const matches = editorRegistry.matchesFor(editCandidatesAt(element, slide.root))
   const text = textElementAt(element, slide)
-  return text ? { element: text, slide } : null
+  const claimed = matches[0]
+  if (claimed && !(text && isPropText(text.textContent ?? '', claimed.candidate)))
+    return { kind: 'editor', element: claimed.candidate.element, slide, matches }
+  return text ? { kind: 'text', element: text, slide } : null
+}
+
+function labelOf(target: Target): string {
+  return target.kind === 'text' ? 'Edit text' : `Open in ${target.matches[0]!.adapter.label}`
 }
 
 function onPointerMove(event: PointerEvent): void {
-  if (!active.value || textSession?.editing || starting) {
+  if (!active.value || editor.value || textSession?.editing || starting) {
     hovered.value = null
     return
   }
   const target = targetAt(event.target as Element)
-  hovered.value = target ? { rect: target.element.getBoundingClientRect(), label: 'Edit text' } : null
+  hovered.value = target ? { rect: target.element.getBoundingClientRect(), label: labelOf(target) } : null
 }
 
 function onClick(event: MouseEvent): void {
-  if (!active.value || starting) return
+  if (!active.value || editor.value || starting) return
   const target = targetAt(event.target as Element)
   if (!target) return
   event.preventDefault()
   event.stopPropagation()
   hovered.value = null
-  void startTextEdit(target.element, target.slide, { x: event.clientX, y: event.clientY })
+  if (target.kind === 'editor') openEditor(target.matches[0]!)
+  else void startTextEdit(target.element, target.slide, { x: event.clientX, y: event.clientY })
 }
 
 async function startTextEdit(element: HTMLElement, slide: ActiveSlide, point: { x: number; y: number }): Promise<void> {
@@ -60,6 +82,15 @@ async function startTextEdit(element: HTMLElement, slide: ActiveSlide, point: { 
     },
   })
   starting = false
+}
+
+function openEditor(match: AdapterMatch): void {
+  const session = new EditorSession(match, api, notifications, isDark.value ? 'dark' : 'light', (saved) => {
+    editor.value = null
+    // Components read their file once when they mount; reloading shows the saved file on the slide.
+    if (saved) location.reload()
+  })
+  editor.value = { session, unlockShortcuts: bridge.lockShortcuts() }
 }
 
 function onLeaveEditMode(): void {
@@ -98,6 +129,12 @@ watch(active, (isActive) => {
         <span class="sae-outline__label">{{ hovered.label }}</span>
       </div>
     </div>
+    <EditorWindow
+      v-if="editor"
+      :key="editor.session.label"
+      :session="editor.session"
+      :unlock-shortcuts="editor.unlockShortcuts"
+    />
     <NotificationStack :notifications="notifications" />
   </Teleport>
 </template>
@@ -118,7 +155,8 @@ watch(active, (isActive) => {
   opacity: 0.75;
 }
 .sae-root,
-.sae-notifications {
+.sae-notifications,
+.sae-window {
   font-family:
     ui-sans-serif,
     system-ui,
@@ -190,7 +228,72 @@ watch(active, (isActive) => {
   opacity: 0.5;
   cursor: default;
 }
+.sae-button--primary {
+  background: #3b82f6;
+  border-color: #3b82f6;
+  color: #fff;
+}
+.sae-button--danger {
+  background: #b91c1c;
+  border-color: #b91c1c;
+  color: #fff;
+}
 .sae-button--quiet {
   border: none;
+}
+.sae-window {
+  position: fixed;
+  z-index: 10000;
+  inset: 24px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 24px 64px rgb(0 0 0 / 40%);
+}
+.sae-window__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #111827;
+  color: #f9fafb;
+}
+.sae-window__file {
+  opacity: 0.75;
+}
+.sae-window__spacer {
+  flex: 1;
+}
+.sae-window__conflict,
+.sae-window__error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #fef3c7;
+  color: #78350f;
+}
+.sae-window__conflict .sae-button {
+  border-color: rgb(0 0 0 / 30%);
+}
+.sae-window__error {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+/* Over the body, not above it: the body keeps its size, so an editor measures its final viewport when it mounts. */
+.sae-window__loading {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  padding: 24px;
+  pointer-events: none;
+}
+.sae-window__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
 }
 </style>

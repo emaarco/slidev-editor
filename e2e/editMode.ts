@@ -64,3 +64,19 @@ export function editingCopy(page: Page): Locator {
 export function lastNotification(page: Page): Locator {
   return page.locator('.sae-notification').last()
 }
+
+/** Opens the editor window for the component that contains `inside`. */
+export async function openEditorOn(page: Page, inside: Locator): Promise<Locator> {
+  const box = await inside.boundingBox()
+  if (!box) throw new Error('component is not visible')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  const window = page.locator('.sae-window')
+  await expect(window).toBeVisible()
+  await expect(window.locator('.sae-window__loading')).toHaveCount(0)
+  return window
+}
+
+/** Save writes the file and closes the window; the page reloads so the slide reads the saved file. */
+export async function saveAndClose(page: Page, window: Locator): Promise<void> {
+  await Promise.all([page.waitForEvent('load'), window.getByRole('button', { name: 'Save' }).click()])
+}

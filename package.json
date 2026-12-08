@@ -14,7 +14,7 @@
     "dev": "npm run dev -w examples/demo",
     "build": "npm run build -w examples/demo && node scripts/check-build-clean.mjs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "lint": "oxlint packages examples/demo e2e scripts types && npm run lint:bpmn",
+    "lint": "oxlint packages examples/demo examples/text-file-editor e2e scripts types && npm run lint:bpmn",
     "lint:bpmn": "bpmnlint --max-warnings=0 \"examples/*/{public,chapter}/**/*.bpmn\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

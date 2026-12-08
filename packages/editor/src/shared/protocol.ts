@@ -8,6 +8,7 @@ export const API_BASE = '__slidev-addon-editor'
 export const ROUTES = {
   textResolve: `${API_BASE}/text/resolve`,
   textCommit: `${API_BASE}/text/commit`,
+  asset: `${API_BASE}/asset`,
 } as const
 
 /** Identifies one rendered text on one slide. */
@@ -54,3 +55,28 @@ export interface EditFailure {
 export type TextResolveResponse = { readonly ok: true; readonly location: SourceLocation } | EditFailure
 
 export type TextCommitResponse = { readonly ok: true; readonly location: SourceLocation } | EditFailure
+
+export interface AssetDocument {
+  readonly ok: true
+  /** Served URL path the asset was requested with. */
+  readonly url: string
+  /** Path relative to the deck root. */
+  readonly file: string
+  readonly content: string
+  /** Hash of `content`; a save sends it back to prove what it was based on. */
+  readonly hash: string
+}
+
+export type AssetReadResponse = AssetDocument | EditFailure
+
+export interface AssetWriteRequest {
+  readonly url: string
+  readonly content: string
+  readonly baseHash: string
+  /** Overwrite even though the file changed on disk since `baseHash`. Only after the person confirmed it. */
+  readonly force?: boolean
+}
+
+export type AssetWriteResponse =
+  | { readonly ok: true; readonly file: string; readonly hash: string }
+  | (EditFailure & { readonly currentHash?: string })
