@@ -1,4 +1,4 @@
-import type { TextCommitRequest, TextTarget } from '../../shared/protocol.ts'
+import type { AssetWriteRequest, TextCommitRequest, TextTarget } from '../../shared/protocol.ts'
 
 const MAX_TEXT = 20_000
 
@@ -26,4 +26,11 @@ export function parseTextCommit(body: unknown): TextCommitRequest | null {
   const target = parseTextTarget(body)
   if (!target || !isRecord(body) || !isText(body.newText)) return null
   return { ...target, newText: body.newText }
+}
+
+export function parseAssetWrite(body: unknown): AssetWriteRequest | null {
+  if (!isRecord(body)) return null
+  const { url, content, baseHash, force } = body
+  if (typeof url !== 'string' || typeof content !== 'string' || typeof baseHash !== 'string') return null
+  return { url, content, baseHash, force: force === true }
 }

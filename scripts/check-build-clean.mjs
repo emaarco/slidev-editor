@@ -1,9 +1,16 @@
-// Fails when the demo deck's production build carries anything of the edit mode: the endpoints or the edit layer. Run after `slidev build` (npm run build does).
+// Fails when the demo deck's production build carries anything of the edit mode: the endpoints, the editor
+// window or the registry. Run after `slidev build` (npm run build does).
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const DIST = new URL('../examples/demo/dist/', import.meta.url).pathname
-const FORBIDDEN = ['__slidev-addon-editor/', 'data-slidev-addon-editor']
+const FORBIDDEN = [
+  '__slidev-addon-editor/',
+  'sae-window',
+  'registerEditorAdapter',
+  'already registered',
+  'data-slidev-addon-editor',
+]
 
 async function* files(dir) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {

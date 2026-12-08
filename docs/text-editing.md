@@ -33,7 +33,7 @@ When the text cannot be traced to exactly one place, nothing is written. A notif
 | Text a layout or component writes itself (footer, slide number, a label in a component's template) | It is not in the slide's source; changing the component would change every slide that uses it |
 | Computed text (`{{ $slidev.nav.currentPage }}`, `:title="…"` bound props) | The source holds an expression, not the text |
 | The same text twice on a slide where the order on screen does not match the source | The place cannot be told apart |
-| Code blocks, Mermaid, KaTeX, SVG and diagrams | Not text editing |
+| Code blocks, Mermaid, KaTeX, SVG and diagrams | Not text editing; diagrams open in their editor (see the [editor contract](editor-contract.md)) |
 | A block that contains math (`$x^2$`) | The slide shows rendered math, the source holds TeX; the two cannot be lined up |
 | Multi-line YAML values (`title: |`) | The value spans several lines |
 | Empty text, `{{` or `}}` | Use the source to remove an element; `{{ }}` is Vue syntax in a slide |

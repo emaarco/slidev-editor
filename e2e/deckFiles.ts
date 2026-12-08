@@ -7,6 +7,7 @@ const DECK = join(import.meta.dirname, '../examples/demo')
 export const deckFiles = {
   slides: join(DECK, 'slides.md'),
   chapter: join(DECK, 'chapter/01-diagrams/01-diagrams.md'),
+  text: join(DECK, 'public/hello.txt'),
 } as const
 
 export type DeckFile = keyof typeof deckFiles

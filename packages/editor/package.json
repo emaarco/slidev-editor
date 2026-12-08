@@ -24,13 +24,16 @@
     "slidev": ">=53.0.0"
   },
   "exports": {
+    "./contract": "./src/contract/index.ts",
+    "./server": "./src/server/index.ts",
     "./package.json": "./package.json"
   },
   "files": [
     "src",
     "setup",
     "global-top.vue",
-    "custom-nav-controls.vue"
+    "custom-nav-controls.vue",
+    "vite.config.ts"
   ],
   "peerDependencies": {
     "@slidev/cli": ">=53.0.0",

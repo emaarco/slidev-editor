@@ -1,4 +1,7 @@
 import {
+  type AssetReadResponse,
+  type AssetWriteRequest,
+  type AssetWriteResponse,
   type EditFailure,
   ROUTES,
   type TextCommitRequest,
@@ -17,6 +20,14 @@ export class EditApi {
 
   commitText(request: TextCommitRequest): Promise<TextCommitResponse> {
     return this.post(ROUTES.textCommit, request)
+  }
+
+  readAsset(url: string): Promise<AssetReadResponse> {
+    return this.request(`${this.base}${ROUTES.asset}?url=${encodeURIComponent(url)}`, { method: 'GET' })
+  }
+
+  writeAsset(request: AssetWriteRequest): Promise<AssetWriteResponse> {
+    return this.post(ROUTES.asset, request)
   }
 
   private post<T>(route: string, body: object): Promise<T> {
