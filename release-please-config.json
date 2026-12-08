@@ -1,0 +1,22 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "node",
+  "bump-minor-pre-major": true,
+  "include-v-in-tag": true,
+  "include-component-in-tag": true,
+  "plugins": ["node-workspace"],
+  "packages": {
+    "packages/editor": {
+      "package-name": "slidev-addon-editor",
+      "component": "slidev-addon-editor",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0"
+    },
+    "packages/editor-diagram-js": {
+      "package-name": "slidev-addon-editor-diagram-js",
+      "component": "slidev-addon-editor-diagram-js",
+      "changelog-path": "CHANGELOG.md",
+      "initial-version": "0.1.0"
+    }
+  }
+}

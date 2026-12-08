@@ -37,6 +37,12 @@
     "custom-nav-controls.vue",
     "vite.config.ts"
   ],
+  "scripts": {
+    "prepack": "node ../../scripts/package-readme.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "peerDependencies": {
     "@slidev/cli": ">=53.0.0",
     "vue": "^3.5.0"

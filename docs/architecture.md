@@ -118,7 +118,8 @@ Each folder under `src/editors` is laid out like an addon of its own (`<name>Ada
 1. move the folder into `packages/editor-<name>` with a `package.json` that lists `slidev-addon-editor` under
    `slidev.addons` and as a peer dependency;
 2. move its registration from `packages/editor/setup/main.ts` and `setup/vite-plugins.ts` into the new package's
-   own `setup/` files, and its `optimizeDeps` entries into its `vite.config.ts`.
+   own `setup/` files, and its `optimizeDeps` entries into its `vite.config.ts`;
+3. add the package to `release-please-config.json`.
 
 No import changes, because the editors already import the core only by its package name.
 
