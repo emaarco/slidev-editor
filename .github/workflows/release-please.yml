@@ -1,0 +1,146 @@
+name: Release
+
+# On every push to main, release-please maintains a release PR that bumps the packages under packages/
+# (slidev-addon-editor, slidev-addon-editor-diagram-js) and updates their CHANGELOG.md from the Conventional Commits
+# since their last release. Merging that PR creates a tag and a GitHub release per package and publishes the released
+# packages to npm.
+#
+# The GitHub App token (not the default GITHUB_TOKEN) is required so the bot's commits and tags trigger other
+# workflows. Until the App is configured (RELEASE_PLEASE_APP_CLIENT_ID), every job is skipped.
+#
+# npm publish uses Trusted Publishing (OIDC), no npm token. npm checks the OIDC token against the trusted publisher
+# set up on npmjs.com, and every claim must match, or the exchange fails with a misleading E404:
+#   1. Workflow filename release-please.yml: the publish runs inline here, not in a reusable workflow.
+#   2. No GitHub environment: the trusted publisher's environment field is empty, so no job declares `environment:`.
+#
+# The first version of a new package cannot be published by OIDC: publish it once by hand, then add the trusted
+# publisher on npmjs.com (see CONTRIBUTING.md). The publish step skips a version that is already on npm, so a rerun
+# is green.
+#
+# BETA: a manual run with `beta_package` and `beta_version` publishes one package from the selected branch under the
+# `beta` dist-tag. The version is set in
+# the runner only: nothing is committed, tagged or released, and `latest` does not move.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Validate packaging and publishing without releasing anything'
+        type: boolean
+        default: false
+      beta_package:
+        description: 'Publish a beta of this package from the selected branch (dist-tag beta)'
+        type: choice
+        default: none
+        options:
+          - none
+          - editor
+          - editor-diagram-js
+      beta_version:
+        description: 'The beta version to publish, e.g. 0.2.0-beta.0'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    if: >-
+      vars.RELEASE_PLEASE_APP_CLIENT_ID != '' &&
+      (github.event_name != 'workflow_dispatch' || (!inputs.dry_run && inputs.beta_package == 'none'))
+    runs-on: ubuntu-latest
+    outputs:
+      # The paths of the packages released in this run, e.g. ["packages/editor"].
+      paths_released: ${{ steps.rp.outputs.paths_released }}
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_PLEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_PLEASE_APP_PRIVATE_KEY }}
+      - id: rp
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.paths_released != '' && needs.release-please.outputs.paths_released != '[]' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      # The core first: the editor packages name it as a peer dependency.
+      max-parallel: 1
+      matrix:
+        path: ${{ fromJSON(needs.release-please.outputs.paths_released) }}
+    name: publish ${{ matrix.path }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      # Trusted Publishing needs npm >= 11.5.1, newer than the npm that ships with Node 24.
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - name: Publish unless this version is on npm already
+        env:
+          PACKAGE_PATH: ${{ matrix.path }}
+        run: |
+          name=$(node -p "require('./$PACKAGE_PATH/package.json').name")
+          version=$(node -p "require('./$PACKAGE_PATH/package.json').version")
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is on npm already, nothing to publish."
+          else
+            npm publish -w "$PACKAGE_PATH" --provenance --access public
+          fi
+
+  publish-beta:
+    if: ${{ vars.RELEASE_PLEASE_APP_CLIENT_ID != '' && github.event_name == 'workflow_dispatch' && inputs.beta_package != 'none' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      BETA_PACKAGE: packages/${{ inputs.beta_package }}
+      BETA_VERSION: ${{ inputs.beta_version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - name: Refuse a version that is not a beta
+        run: |
+          if ! [[ "$BETA_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]; then
+            echo "::error::'$BETA_VERSION' is not a beta version, expected e.g. 0.2.0-beta.0"
+            exit 1
+          fi
+      - name: Publish the beta
+        run: |
+          npm pkg set version="$BETA_VERSION" -w "$BETA_PACKAGE"
+          npm publish -w "$BETA_PACKAGE" --provenance --access public --tag beta ${{ inputs.dry_run && '--dry-run' || '' }}
+
+  dry-run:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && inputs.beta_package == 'none' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - run: npm ci
+      - run: npm publish -w packages/editor -w packages/editor-diagram-js --access public --dry-run
