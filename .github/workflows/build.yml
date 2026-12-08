@@ -1,8 +1,8 @@
 name: Build
 
 on:
+  # Every pull request, also one stacked on another branch.
   pull_request:
-    branches: [main]
   push:
     branches: [main]
 
