@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "jsx": "preserve",
+    "types": ["node", "vite/client"],
+    "paths": {
+      "@slidev/client": ["./types/slidev-client.d.ts"],
+      "@slidev/client/state/storage.ts": ["./types/slidev-client.d.ts"],
+      "slidev-addon-diagram-js/src/*": ["./types/slidev-addon-diagram-js.d.ts"]
+    }
+  },
+  "include": [
+    "packages/*/src/**/*",
+    "packages/*/setup/**/*",
+    "packages/*/*.vue",
+    "packages/*/*.ts",
+    "packages/*/test/**/*",
+    "examples/demo/setup/**/*",
+    "examples/demo/components/**/*",
+    "e2e/**/*",
+    "*.ts",
+    "types/**/*"
+  ]
+}

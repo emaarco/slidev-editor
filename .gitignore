@@ -1,0 +1,11 @@
+node_modules
+dist
+.slidev
+test-results
+playwright-report
+.playwright-mcp
+*.log
+# copied in by scripts/package-readme.mjs when the package is packed
+packages/editor/README.md
+packages/editor/LICENSE
+packages/editor-diagram-js/LICENSE

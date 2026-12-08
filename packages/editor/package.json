@@ -1,0 +1,59 @@
+{
+  "name": "slidev-addon-editor",
+  "version": "0.1.0",
+  "description": "Edit your Slidev slides where they are shown: click a text, a BPMN diagram or an Excalidraw drawing in `slidev dev`, change it, and it is saved to your deck's files.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Marco Schäck",
+  "homepage": "https://github.com/emaarco/slidev-editor#readme",
+  "bugs": "https://github.com/emaarco/slidev-editor/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emaarco/slidev-editor.git",
+    "directory": "packages/editor"
+  },
+  "keywords": [
+    "slidev-addon",
+    "slidev",
+    "editor",
+    "inline-edit",
+    "wysiwyg",
+    "bpmn",
+    "excalidraw"
+  ],
+  "engines": {
+    "node": ">=22.12",
+    "slidev": ">=53.0.0"
+  },
+  "exports": {
+    "./contract": "./src/contract/index.ts",
+    "./server": "./src/server/index.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "setup",
+    "global-top.vue",
+    "custom-nav-controls.vue",
+    "vite.config.ts"
+  ],
+  "scripts": {
+    "prepack": "node ../../scripts/package-readme.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@slidev/cli": ">=53.0.0",
+    "vue": "^3.5.0"
+  },
+  "dependencies": {
+    "@excalidraw/excalidraw": "0.18.1",
+    "@vueuse/core": "^15.1.0",
+    "bpmn-js": "18.33.1",
+    "markdown-exit": "^2.1.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "yaml": "^2.9.1"
+  }
+}

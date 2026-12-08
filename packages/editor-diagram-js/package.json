@@ -1,0 +1,49 @@
+{
+  "name": "slidev-addon-editor-diagram-js",
+  "version": "0.1.0",
+  "description": "Opens the BPMN, DMN, Wardley Map, Team Topologies and Event Storming diagrams of slidev-addon-diagram-js in its own modelers from the slide, through slidev-addon-editor, and saves them back.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Marco Sch\u00e4ck",
+  "homepage": "https://github.com/emaarco/slidev-editor#readme",
+  "bugs": "https://github.com/emaarco/slidev-editor/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emaarco/slidev-editor.git",
+    "directory": "packages/editor-diagram-js"
+  },
+  "keywords": [
+    "slidev-addon",
+    "slidev",
+    "editor",
+    "bpmn",
+    "dmn",
+    "wardley-maps",
+    "team-topologies",
+    "event-storming"
+  ],
+  "engines": {
+    "node": ">=22.12",
+    "slidev": ">=53.0.0"
+  },
+  "slidev": {
+    "addons": [
+      "slidev-addon-editor"
+    ]
+  },
+  "files": [
+    "src",
+    "setup"
+  ],
+  "scripts": {
+    "prepack": "node -e \"require('node:fs').copyFileSync('../../LICENSE', 'LICENSE')\""
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@slidev/cli": ">=53.0.0",
+    "slidev-addon-diagram-js": ">=2.19.0 <2.20.0",
+    "slidev-addon-editor": "^0.1.0"
+  }
+}

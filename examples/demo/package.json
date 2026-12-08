@@ -1,0 +1,23 @@
+{
+  "name": "demo-deck",
+  "private": true,
+  "type": "module",
+  "description": "Example deck for slidev-addon-editor, on the Miragon theme with slidev-addon-diagram-js.",
+  "scripts": {
+    "dev": "slidev slides.md --port ${PORT:-3030} --bind 127.0.0.1",
+    "build": "slidev build slides.md --out dist",
+    "export": "slidev export slides.md"
+  },
+  "dependencies": {
+    "@miragon/slidev-toolkit": "2.9.0",
+    "@slidev/cli": "53.2.1",
+    "slidev-addon-diagram-js": "2.19.2",
+    "slidev-addon-editor": "*",
+    "slidev-addon-editor-diagram-js": "*",
+    "slidev-addon-text-file-editor": "*",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@iconify-json/lucide": "1.2.161"
+  }
+}
