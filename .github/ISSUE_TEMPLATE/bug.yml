@@ -1,0 +1,70 @@
+name: Bug Report
+description: Report something that is broken or not working as expected.
+title: '<Area>: <short description of the broken behavior>'
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the title format: **"\<Area\>: \<short description of the broken behavior\>"**
+        Areas: `Text editing`, `Editor contract`, `BPMN editor`, `Excalidraw editor`, `Dev server`, `Docs`.
+        Example: `Text editing: bold word loses its ** after an edit in a table cell`
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences describing what is broken.
+      placeholder: 'When I do X, Y happens instead of Z.'
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps-to-reproduce
+    attributes:
+      label: Steps to Reproduce
+      description: Numbered list of steps that reliably trigger the bug. Include the Markdown, frontmatter or component the edit touches.
+      placeholder: |
+        1. Put `- **Keep** it short` on a slide
+        2. Run `slidev`, turn on edit mode with the pencil
+        3. Click "Keep", type…, press Enter
+        4. Observe…
+    validations:
+      required: true
+
+  - type: textarea
+    id: current-behavior
+    attributes:
+      label: Current Behavior
+      description: What actually happens. Include the notification text, the browser console and the dev server log if available.
+      placeholder: 'The slide shows … and slides.md now contains …'
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: Expected Behavior
+      description: What should happen instead.
+      placeholder: 'slides.md should contain …'
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Versions of slidev-addon-editor, Slidev, Node.js and the package manager, the browser, the theme and other addons.
+      placeholder: 'slidev-addon-editor 0.1.0, @slidev/cli 53.2.1, Node 24, npm 11, Chrome 140, theme …'
+    validations:
+      required: true
+
+  - type: textarea
+    id: technical-notes
+    attributes:
+      label: Technical Notes
+      description: 'Optional: affected files, suspected root cause, related issues.'
+      placeholder: 'N/A'
+    validations:
+      required: false
