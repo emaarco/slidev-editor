@@ -11,11 +11,21 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "lint": "oxlint packages",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check"
+    "test": "vitest run",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test"
   },
   "devDependencies": {
-    "prettier": "3.10.2"
+    "@slidev/parser": "53.2.1",
+    "@types/node": "24.19.4",
+    "oxlint": "1.97.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.1",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.1"
   }
 }
