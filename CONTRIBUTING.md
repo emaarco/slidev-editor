@@ -30,7 +30,7 @@ npx playwright install chromium   # once, for the end-to-end tests
 | `npm test` | Unit tests (Vitest): source location and rewriting, asset rules, request guard, registry, adapters' matching |
 | `npm run test:e2e` | End-to-end tests (Playwright) against `slidev dev` of the demo deck on port 3090 |
 | `npm run typecheck` | `vue-tsc` over all packages, examples and tests |
-| `npm run lint` | oxlint |
+| `npm run lint` | oxlint, and bpmnlint with the strict Miragon rules (`.bpmnlintrc`) on the demo deck's BPMN models |
 | `npm run format` / `npm run format:check` | Prettier |
 | `npm run build` | Builds the demo deck and checks that the build contains no edit-mode code |
 | `npm run check` | Format check, lint, typecheck, unit tests and build |

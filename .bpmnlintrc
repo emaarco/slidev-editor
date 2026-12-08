@@ -1,0 +1,8 @@
+{
+  "extends": ["bpmnlint:recommended", "plugin:@miragon/rules/strict"],
+  "rules": {
+    "standard-size": "error",
+    "@miragon/rules/label-alignment": "error",
+    "@miragon/rules/text-annotation-fit": "error"
+  }
+}
