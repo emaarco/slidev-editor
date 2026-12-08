@@ -11,16 +11,24 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "dev": "npm run dev -w examples/demo",
+    "build": "npm run build -w examples/demo && node scripts/check-build-clean.mjs",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "lint": "oxlint packages",
+    "lint": "oxlint packages examples/demo e2e scripts types && npm run lint:bpmn",
+    "lint:bpmn": "bpmnlint --max-warnings=0 \"examples/*/{public,chapter}/**/*.bpmn\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test"
+    "test:e2e": "playwright test",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
+    "@miragon/bpmnlint-plugin-rules": "0.26.0",
+    "@playwright/test": "1.65.2",
     "@slidev/parser": "53.2.1",
+    "@slidev/types": "53.2.1",
     "@types/node": "24.19.4",
+    "bpmnlint": "12.2.0",
     "oxlint": "1.97.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",

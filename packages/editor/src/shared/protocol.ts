@@ -3,6 +3,13 @@
  * import these types, nothing else crosses the boundary.
  */
 
+export const API_BASE = '__slidev-addon-editor'
+
+export const ROUTES = {
+  textResolve: `${API_BASE}/text/resolve`,
+  textCommit: `${API_BASE}/text/commit`,
+} as const
+
 /** Identifies one rendered text on one slide. */
 export interface TextTarget {
   /** 1-based slide number, as in the URL. */

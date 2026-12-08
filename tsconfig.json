@@ -12,7 +12,22 @@
     "noEmit": true,
     "skipLibCheck": true,
     "jsx": "preserve",
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client"],
+    "paths": {
+      "@slidev/client": ["./types/slidev-client.d.ts"],
+      "@slidev/client/state/storage.ts": ["./types/slidev-client.d.ts"]
+    }
   },
-  "include": ["packages/*/src/**/*", "packages/*/test/**/*", "*.ts"]
+  "include": [
+    "packages/*/src/**/*",
+    "packages/*/setup/**/*",
+    "packages/*/*.vue",
+    "packages/*/*.ts",
+    "packages/*/test/**/*",
+    "examples/demo/setup/**/*",
+    "examples/demo/components/**/*",
+    "e2e/**/*",
+    "*.ts",
+    "types/**/*"
+  ]
 }
