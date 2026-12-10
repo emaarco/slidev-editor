@@ -34,7 +34,7 @@ npx playwright install chromium   # once, for the end-to-end tests
 | `npm run format` / `npm run format:check` | Prettier |
 | `npm run build` | Builds the demo deck and checks that the build contains no edit-mode code |
 | `npm run check` | Format check, lint, typecheck, unit tests and build |
-| `npm run record:gifs` | Re-records the README's GIFs (`docs/images/*.gif`) from the running demo deck (`npm run dev` first, or set `DECK_URL`); needs `ffmpeg` |
+| `npm run record:gifs` | Re-records the README's GIF (`docs/images/editing.gif`) from the running demo deck (`npm run dev` first, or set `DECK_URL`); needs `ffmpeg` |
 
 The end-to-end tests edit the demo deck's real files and restore them after each test. Do not run them while you edit
 the demo deck.
