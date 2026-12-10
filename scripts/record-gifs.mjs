@@ -1,4 +1,4 @@
-// Records the README's GIFs from the demo deck: start it first (`npm run dev`, or set DECK_URL), then run
+// Records the README's GIF from the demo deck: start it first (`npm run dev`, or set DECK_URL), then run
 // `npm run record:gifs`. Each scene edits the deck's real files; they are restored afterwards.
 import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
@@ -9,11 +9,7 @@ import { chromium } from '@playwright/test'
 const DECK_URL = process.env.DECK_URL ?? 'http://localhost:3030'
 const ROOT = new URL('..', import.meta.url).pathname
 const OUT = join(ROOT, 'docs/images')
-const DECK_FILES = [
-  'examples/demo/slides.md',
-  'examples/demo/public/recruitment.bpmn',
-  'examples/demo/chapter/01-diagrams/resources/service.excalidraw.svg',
-].map((file) => join(ROOT, file))
+const DECK_FILES = ['examples/demo/slides.md', 'examples/demo/public/recruitment.bpmn'].map((file) => join(ROOT, file))
 const SIZE = { width: 1280, height: 720 }
 
 // A visible pointer: Playwright's video does not show the mouse.
@@ -28,7 +24,7 @@ const CURSOR = `
     addEventListener('mouseup', () => { dot.style.transform = 'scale(1)' }, true)
   })`
 
-const scenes = { 'edit-text': editText, 'edit-diagrams': editDiagrams }
+const scenes = { editing: editTextAndDiagram }
 
 const originals = await Promise.all(DECK_FILES.map((file) => readFile(file, 'utf8')))
 const browser = await chromium.launch()
@@ -104,46 +100,34 @@ async function glideTo(page, locator, { atEnd = false } = {}) {
   return { x, y: box.y + box.height / 2 }
 }
 
-async function editText(page) {
+/** Turns on edit mode, changes a word on slide 2, then renames a task in the BPMN diagram on slide 3 and saves it. */
+async function editTextAndDiagram(page) {
   const start = await openSlide(page, 2)
-  await turnOnEditMode(page)
-  const slide = page.locator('.slidev-page.slidev-page-active')
-
-  await glideTo(page, slide.locator('h2', { hasText: 'Text you can click' }))
-  await pause(900)
-  const end = await glideTo(page, slide.locator('p strong', { hasText: 'bold' }), { atEnd: true })
-  await pause(700)
-  await page.mouse.click(end.x, end.y)
-  await page.locator('[data-slidev-addon-editor-editing="editing"]').waitFor()
-  await pause(500)
-  await page.keyboard.type('est', { delay: 180 })
-  await pause(500)
-  await page.keyboard.press('Enter')
-  await page.locator('.sae-notification[data-tone="success"]').waitFor()
-  await pause(1800)
-
-  const title = await glideTo(page, slide.getByText('A component prop', { exact: true }), { atEnd: true })
-  await pause(600)
-  await page.mouse.click(title.x, title.y)
-  await page.locator('[data-slidev-addon-editor-editing="editing"]').waitFor()
-  await page.keyboard.type(' in a Card', { delay: 140 })
-  await page.keyboard.press('Enter')
-  await page.locator('.sae-notification[data-tone="success"]').last().waitFor()
-  await pause(2500)
-  return start
-}
-
-async function editDiagrams(page) {
-  const start = await openSlide(page, 3)
   await turnOnEditMode(page)
   let slide = page.locator('.slidev-page.slidev-page-active')
 
+  await glideTo(page, slide.locator('h2', { hasText: 'Text you can click' }))
+  await pause(700)
+  const end = await glideTo(page, slide.locator('p strong', { hasText: 'bold' }), { atEnd: true })
+  await pause(500)
+  await page.mouse.click(end.x, end.y)
+  await page.locator('[data-slidev-addon-editor-editing="editing"]').waitFor()
+  await pause(400)
+  await page.keyboard.type('est', { delay: 180 })
+  await pause(400)
+  await page.keyboard.press('Enter')
+  await page.locator('.sae-notification[data-tone="success"]').waitFor()
+  await pause(1600)
+
+  await page.keyboard.press('ArrowRight')
+  await pause(1200)
+  slide = page.locator('.slidev-page.slidev-page-active')
   const diagram = await glideTo(page, slide.locator('svg').first())
-  await pause(900)
+  await pause(800)
   await page.mouse.click(diagram.x, diagram.y)
   const window = page.locator('.sae-window')
   await window.locator('.djs-element').first().waitFor()
-  await pause(800)
+  await pause(700)
   const task = await glideTo(page, window.locator('.djs-element[data-element-id="task_sendOffer"]'))
   await page.mouse.dblclick(task.x, task.y)
   await pause(300)
@@ -151,32 +135,10 @@ async function editDiagrams(page) {
   await page.keyboard.type('Send contract', { delay: 110 })
   await page.mouse.move(700, 600, { steps: 15 })
   await page.mouse.click(700, 600)
-  await pause(600)
+  await pause(500)
   await Promise.all([page.waitForEvent('load'), clickButton(page, window.getByRole('button', { name: 'Save' }))])
   await page.locator('.slidev-page.slidev-page-active').waitFor()
-  await pause(2200)
-
-  // The same with a drawing: the next slide shows an .excalidraw.svg through the Miragon `excalidraw` layout.
-  await page.keyboard.press('ArrowRight')
-  await pause(1200)
-  slide = page.locator('.slidev-page.slidev-page-active')
-  const drawing = await glideTo(page, slide.locator('svg').first())
-  await pause(700)
-  await page.mouse.click(drawing.x, drawing.y)
-  await window.locator('canvas').first().waitFor()
-  await pause(1000)
-  // Focus the canvas, pick the rectangle tool and draw.
-  await page.mouse.move(300, 560, { steps: 15 })
-  await page.mouse.click(300, 560)
-  await page.keyboard.press('r')
-  await page.mouse.move(760, 520, { steps: 10 })
-  await page.mouse.down()
-  await page.mouse.move(900, 600, { steps: 15 })
-  await page.mouse.up()
-  await pause(600)
-  await Promise.all([page.waitForEvent('load'), clickButton(page, window.getByRole('button', { name: 'Save' }))])
-  await page.locator('.slidev-page.slidev-page-active').waitFor()
-  await pause(2200)
+  await pause(2500)
   return start
 }
 

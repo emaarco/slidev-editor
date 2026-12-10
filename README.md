@@ -3,7 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/slidev-addon-editor)](https://www.npmjs.com/package/slidev-addon-editor)
 [![license](https://img.shields.io/github/license/emaarco/slidev-editor)](LICENSE)
 
-![In slidev dev, the pencil in the bottom bar turns on edit mode; hovering marks the title, a click into a paragraph turns "bold" into "boldest" on the slide, then a card's title is extended, and each Enter shows where in slides.md it was saved](docs/images/edit-text.gif)
+![In slidev dev, the pencil in the bottom bar turns on edit mode; a click into a paragraph turns "bold" into "boldest" on the slide and shows where in slides.md it was saved. On the next slide a click on the BPMN diagram opens the bpmn.io modeler, a task is renamed to "Send contract", Save closes it, and the slide shows the new name](docs/images/editing.gif)
 
 **Click a text or a diagram on your slide, change it there, and it is saved in your deck's files.**
 
@@ -26,10 +26,6 @@ leave the deck, open another tool, export and come back.
   you can open the source instead.
 - **Only while you write.** Edit mode exists only in `slidev dev` on your own computer; builds, exports, presenter view
   and `--remote` viewers never get it.
-
-Opening a diagram from the slide, changing it and saving it:
-
-![A click on a BPMN diagram opens the bpmn.io modeler over the slide; a task is renamed to "Send contract", saved and closed, and the slide shows the new name. Then an Excalidraw drawing opens in Excalidraw, a rectangle is added, saved, and the slide shows it](docs/images/edit-diagrams.gif)
 
 ## Install
 
