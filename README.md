@@ -5,14 +5,17 @@
 
 ![In slidev dev, the pencil in the bottom bar turns on edit mode; a click into a paragraph turns "bold" into "boldest" on the slide and shows where in slides.md it was saved. On the next slide a click on the BPMN diagram opens the bpmn.io modeler, a task is renamed to "Send contract", Save closes it, and the slide shows the new name](docs/images/editing.gif)
 
-**Click a text or a diagram on your slide, change it there, and it is saved in your deck's files.**
+**Your AI agent writes the deck; you do the last mile right on the slide.**
 
-slidev-addon-editor is a [Slidev](https://sli.dev) addon for `slidev dev`. It is pre-1.0.
+slidev-addon-editor is a [Slidev](https://sli.dev) addon for `slidev dev`: click a text or a diagram on your slide,
+change it there, and it is saved in your deck's files. It is pre-1.0.
 
 ## Why
 
-Fixing one word means finding the right Markdown line, frontmatter key or component prop. Diagrams are worse: you
-leave the deck, open another tool, export and come back.
+More and more decks are written by AI agents, and Slidev suits them well, because a Slidev deck is just code. The last
+mile still needs your hand: a word that should read differently, a task in a BPMN model, an arrow in an Excalidraw
+sketch. This addon lets you make those touches on the slide you are looking at, instead of hunting for the line in the
+code or leaving the deck for another tool.
 
 ## What you get
 
