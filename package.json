@@ -28,14 +28,14 @@
     "@playwright/test": "1.65.2",
     "@slidev/parser": "53.2.1",
     "@slidev/types": "53.2.1",
-    "@types/node": "26.6.7",
+    "@types/node": "26.6.11",
     "@types/react": "18.3.32",
     "@types/react-dom": "18.3.7",
     "bpmnlint": "12.2.0",
     "oxlint": "1.97.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vitest": "5.1.2",
     "vue-tsc": "3.4.1"
   }
