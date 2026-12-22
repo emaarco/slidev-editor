@@ -5,3 +5,5 @@ examples/demo/public
 test-results
 playwright-report
 *.md
+# Written by release-please in its own format.
+.release-please-manifest.json
