@@ -23,7 +23,12 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check": "npm run format:check && npm run lint && npm run lint:architecture && npm run lint:unused && npm run typecheck && npm run test && npm run build",
+    "prepare": "husky",
     "record:gifs": "node scripts/record-gifs.mjs"
+  },
+  "lint-staged": {
+    "*.{ts,mjs,cjs,vue}": "oxlint --no-error-on-unmatched-pattern",
+    "*": "prettier --write --ignore-unknown"
   },
   "devDependencies": {
     "@miragon/bpmnlint-plugin-rules": "0.26.0",
@@ -35,7 +40,9 @@
     "@types/react-dom": "18.3.7",
     "bpmnlint": "12.2.0",
     "dependency-cruiser": "18.9.1",
+    "husky": "9.1.7",
     "knip": "6.56.0",
+    "lint-staged": "17.7.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "prettier": "3.10.2",

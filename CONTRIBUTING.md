@@ -9,7 +9,8 @@
 | `examples/demo` | Demo deck on the Miragon theme; the end-to-end tests run against it |
 | `e2e/` | Playwright tests |
 | `guardrails/` | Proof that every lint and architecture rule fires, on planted violations in `guardrails/fixtures` |
-| `docs/` | Text editing, editor contract, architecture, survey |
+| `docs/` | Text editing, editor contract, architecture, decisions (`adr/`), survey |
+| `AGENTS.md`, `.claude/` | Rules, permissions and skills for AI agents |
 
 How the core and the editors depend on each other: [docs/architecture.md](docs/architecture.md).
 
@@ -21,6 +22,8 @@ Node.js 24 (22.12 is the minimum the addon needs) and npm. The repository is an 
 npm install
 npx playwright install chromium   # once, for the end-to-end tests
 ```
+
+`npm install` also sets up a pre-commit hook that runs oxlint and Prettier on the staged files.
 
 ## Commands
 

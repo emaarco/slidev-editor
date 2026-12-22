@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run check)",
+      "Bash(npm run lint)",
+      "Bash(npm run lint:architecture)",
+      "Bash(npm run lint:unused)",
+      "Bash(npm run lint:bpmn)",
+      "Bash(npm run format:check)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run build)",
+      "Bash(npm test)",
+      "Bash(npm run test:e2e)",
+      "Bash(npm pack -w packages/editor --dry-run)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr checks *)"
+    ],
+    "ask": [
+      "Edit(/.oxlintrc.json)",
+      "Edit(/.bpmnlintrc)",
+      "Edit(/.dependency-cruiser.cjs)",
+      "Edit(/knip.jsonc)",
+      "Edit(/tsconfig.json)",
+      "Edit(/tooling/**)",
+      "Edit(/guardrails/**)"
+    ],
+    "deny": ["Edit(/packages/editor/CHANGELOG.md)", "Edit(/.release-please-manifest.json)"]
+  }
+}
