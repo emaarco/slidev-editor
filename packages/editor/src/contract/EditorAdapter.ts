@@ -44,9 +44,9 @@ export interface EditorContext {
   /** Aborted when the host closes the editor; stop pending work when it fires. */
   readonly signal: AbortSignal
   /** Tell the host whether there are unsaved changes; it asks before discarding them. */
-  setDirty(dirty: boolean): void
+  readonly setDirty: (dirty: boolean) => void
   /** Ask the host to save now (e.g. from the editor's own Ctrl/Cmd+S). The host calls `serialize()`. */
-  requestSave(): void
+  readonly requestSave: () => void
 }
 
 export interface EditorInstance {

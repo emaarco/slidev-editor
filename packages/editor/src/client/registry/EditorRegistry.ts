@@ -61,9 +61,10 @@ export class EditorRegistry {
   }
 
   private static validate(adapter: EditorAdapter): void {
-    if (adapter.contractVersion !== EDITOR_CONTRACT_VERSION) {
+    const contractVersion: number = adapter.contractVersion
+    if (contractVersion !== EDITOR_CONTRACT_VERSION) {
       throw new Error(
-        `[slidev-addon-editor] Editor "${adapter.id}" was written for contract version ${String(adapter.contractVersion)}; this host speaks ${EDITOR_CONTRACT_VERSION}.`,
+        `[slidev-addon-editor] Editor "${adapter.id}" was written for contract version ${String(contractVersion)}; this host speaks ${EDITOR_CONTRACT_VERSION}.`,
       )
     }
     if (!/^[a-z0-9][a-z0-9-]*$/.test(adapter.id)) {

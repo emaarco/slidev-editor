@@ -1,13 +1,13 @@
-import { readFile } from 'node:fs/promises'
 import type { EditFailure } from '../../shared/protocol.ts'
 import type { SlideInfoLike, SlideSourceInfo, SlidevDeck } from '../SlidevDeck.ts'
 import type { SlideSegments } from './SlideText.ts'
+import { SourceFiles } from './SourceFiles.ts'
 import { SourceSegment } from './SourceSegment.ts'
 
 export interface LoadedSlide {
   readonly segments: SlideSegments
   /** Current contents of every file the segments belong to. */
-  readonly files: ReadonlyMap<string, string>
+  readonly files: SourceFiles
 }
 
 /**
@@ -35,14 +35,14 @@ export class DeckSources {
     const slide: SlideInfoLike | undefined = this.deck.data.slides[slideNo - 1]
     if (!slide) return { ok: false, reason: 'invalid-request', message: `There is no slide ${slideNo}.` }
 
-    const files = new Map<string, string>()
+    const files = new SourceFiles()
     const sources = [slide.source, ...(slide.importChain ?? [])]
     for (const source of sources) {
       if (!(source.filepath in this.deck.data.markdownFiles)) {
         return { ok: false, reason: 'forbidden', message: 'The slide comes from a file that is not part of this deck.' }
       }
-      if (!files.has(source.filepath)) files.set(source.filepath, await readFile(source.filepath, 'utf8'))
-      if (DeckSources.linesOf(files.get(source.filepath)!, source).text !== source.raw) {
+      const content = await files.read(source.filepath)
+      if (DeckSources.linesOf(content, { from: source.start, to: source.end }).text !== source.raw) {
         return {
           ok: false,
           reason: 'conflict',
@@ -52,13 +52,13 @@ export class DeckSources {
       }
     }
 
-    const file = files.get(slide.source.filepath)!
+    const file = files.contentOf(slide.source.filepath)
     const segments: SlideSegments = {
       frontmatter: DeckSources.frontmatterOf(file, slide.source),
       body: DeckSources.bodyOf(file, slide.source),
       importerFrontmatter: (slide.importChain ?? [])
         .toReversed()
-        .map((importer) => DeckSources.frontmatterOf(files.get(importer.filepath)!, importer))
+        .map((importer) => DeckSources.frontmatterOf(files.contentOf(importer.filepath), importer))
         .filter((segment): segment is SourceSegment => segment !== null),
     }
     return { segments, files }
@@ -74,8 +74,8 @@ export class DeckSources {
   }
 
   private static bodyOf(file: string, source: SlideSourceInfo): SourceSegment {
-    const { offset, text } = DeckSources.linesOf(file, source, source.contentStart, source.end)
-    return new SourceSegment(source.filepath, offset, text, source.contentStart)
+    const { offset, text } = DeckSources.linesOf(file, { from: source.contentStart, to: source.end })
+    return new SourceSegment({ absoluteFile: source.filepath, offset, text, firstLine: source.contentStart })
   }
 
   /** The YAML between a slide's `---` lines, or null when the slide has none. */
@@ -83,17 +83,12 @@ export class DeckSources {
     if (source.contentStart - source.start < 2) return null
     const lines = file.split('\n')
     if (lines[source.start]?.trim() !== '---' || lines[source.contentStart - 1]?.trim() !== '---') return null
-    const { offset, text } = DeckSources.linesOf(file, source, source.start + 1, source.contentStart - 1)
-    return new SourceSegment(source.filepath, offset, text, source.start + 1)
+    const { offset, text } = DeckSources.linesOf(file, { from: source.start + 1, to: source.contentStart - 1 })
+    return new SourceSegment({ absoluteFile: source.filepath, offset, text, firstLine: source.start + 1 })
   }
 
   /** Lines `[from, to)` of `file` (0-based), joined the way Slidev joins a slide's `raw`, and where they start. */
-  private static linesOf(
-    file: string,
-    source: SlideSourceInfo,
-    from = source.start,
-    to = source.end,
-  ): { offset: number; text: string } {
+  private static linesOf(file: string, { from, to }: { from: number; to: number }): { offset: number; text: string } {
     const lines = file.split('\n')
     const offset = lines.slice(0, from).reduce((sum, line) => sum + line.length + 1, 0)
     return { offset, text: lines.slice(from, to).join('\n') }

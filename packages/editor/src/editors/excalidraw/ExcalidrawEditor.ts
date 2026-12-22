@@ -32,8 +32,7 @@ export class ExcalidrawEditor implements EditorInstance {
   private constructor(
     private readonly root: Root,
     private readonly api: ExcalidrawApi,
-    private readonly format: ExcalidrawFormat,
-    private readonly svgSettings: SvgExportSettings,
+    private readonly file: { readonly format: ExcalidrawFormat; readonly svgSettings: SvgExportSettings },
   ) {}
 
   private takeBaseline(): void {
@@ -73,7 +72,7 @@ export class ExcalidrawEditor implements EditorInstance {
         }),
       )
     })
-    editor = new ExcalidrawEditor(root, api, format, svgExportSettingsOf(asset.content))
+    editor = new ExcalidrawEditor(root, api, { format, svgSettings: svgExportSettingsOf(asset.content) })
     const baseline = (): void => editor?.takeBaseline()
     host.addEventListener('pointerdown', baseline, { capture: true, signal: context.signal })
     host.addEventListener('keydown', baseline, { capture: true, signal: context.signal })
@@ -85,10 +84,10 @@ export class ExcalidrawEditor implements EditorInstance {
     const appState = this.api.getAppState()
     const files = this.api.getFiles()
     let content: string
-    if (this.format === 'json') {
+    if (this.file.format === 'json') {
       content = serializeAsJSON(elements, appState, files, 'local')
     } else {
-      const { preamble, background, scale } = this.svgSettings
+      const { preamble, background, scale } = this.file.svgSettings
       const svg = await exportToSvg({
         elements,
         appState: {

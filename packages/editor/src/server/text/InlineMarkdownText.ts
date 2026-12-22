@@ -1,17 +1,6 @@
-import { ENTITY_PATTERN, decodeEntity } from './renderedText.ts'
+import { InlineMarkdownTokenizer, type SourceUnit } from './InlineMarkdownTokenizer.ts'
 import { escapeMarkdownText } from './markdownEscape.ts'
 import { UnsafeEditError } from './TextOccurrence.ts'
-
-/** One piece of inline Markdown source and the visible character it renders, if any. */
-interface SourceUnit {
-  readonly start: number
-  readonly end: number
-  /** The character a reader sees, or null for pure markup such as a link destination. */
-  readonly visible: string | null
-  /** Markup that may also be literal text (`*`, `_`, `~`, `[`, `]`): skipped when the visible text does not have it. */
-  readonly optional: boolean
-  readonly inCode: boolean
-}
 
 export interface InlineEdit {
   /** Range in the inline source that is replaced. */
@@ -20,10 +9,12 @@ export interface InlineEdit {
   readonly replacement: string
 }
 
-const OPTIONAL_MARKUP = new Set(['*', '_', '~', '[', ']'])
-const ESCAPABLE = /[!-/:-@[-`{-~]/
-const HTML_TAG = /^(?:<!--[\s\S]*?-->|<\/?[A-Za-z][\w:-]*(?:\s[^<>]*)?\/?>)/
-const AUTOLINK = /^<([A-Za-z][A-Za-z\d+.-]{1,31}:[^<>\s]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)*)>/
+interface ChangedSource {
+  readonly start: number
+  readonly end: number
+  readonly inCode: boolean
+}
+
 const EMPHASIS_MARKERS = ['**', '__', '~~', '*', '_', '`']
 
 /**
@@ -35,7 +26,7 @@ export class InlineMarkdownText {
   private readonly units: readonly SourceUnit[]
 
   constructor(readonly source: string) {
-    this.units = InlineMarkdownText.tokenize(source)
+    this.units = new InlineMarkdownTokenizer(source).tokenize()
   }
 
   /**
@@ -50,24 +41,8 @@ export class InlineMarkdownText {
 
     const prefix = commonPrefixLength(oldText, newText)
     const suffix = commonSuffixLength(oldText, newText, prefix)
-    const removedFrom = prefix
-    const removedTo = oldText.length - suffix
     const inserted = newText.slice(prefix, newText.length - suffix)
-
-    let start: number
-    let end: number
-    let inCode: boolean
-    if (removedTo > removedFrom) {
-      start = alignment[removedFrom]!.start
-      end = alignment[removedTo - 1]!.end
-      inCode = alignment[removedFrom]!.inCode
-    } else if (removedFrom > 0) {
-      start = end = alignment[removedFrom - 1]!.end
-      inCode = alignment[removedFrom - 1]!.inCode
-    } else {
-      start = end = alignment[0]?.start ?? 0
-      inCode = alignment[0]?.inCode ?? false
-    }
+    const { start, end, inCode } = InlineMarkdownText.changedSource(alignment, prefix, oldText.length - suffix)
 
     const markupBefore = this.markupRunEndingAt(start)
     const markupAfter = this.markupRunStartingAt(end)
@@ -87,6 +62,17 @@ export class InlineMarkdownText {
     })
   }
 
+  /** The source range behind the visible characters `[from, to)`; empty, next to its neighbour, for an insertion. */
+  private static changedSource(alignment: readonly SourceUnit[], from: number, to: number): ChangedSource {
+    const first = alignment[from]
+    const last = alignment[to - 1]
+    if (to > from && first && last) return { start: first.start, end: last.end, inCode: first.inCode }
+    const before = alignment[from - 1]
+    if (before) return { start: before.end, end: before.end, inCode: before.inCode }
+    const start = first?.start ?? 0
+    return { start, end: start, inCode: first?.inCode ?? false }
+  }
+
   /** Applies an edit from `edit()` to the source. */
   apply(edit: InlineEdit): string {
     return this.source.slice(0, edit.start) + edit.replacement + this.source.slice(edit.end)
@@ -95,8 +81,7 @@ export class InlineMarkdownText {
   /** Length of the formatting markers (`**`, `_`, …) that end exactly at `offset`. */
   private markupRunEndingAt(offset: number): number {
     let length = 0
-    for (let index = this.units.length - 1; index >= 0; index--) {
-      const unit = this.units[index]!
+    for (const unit of this.units.toReversed()) {
       if (unit.end > offset - length) continue
       if (unit.end !== offset - length || !unit.optional) break
       length += unit.end - unit.start
@@ -148,170 +133,17 @@ export class InlineMarkdownText {
       const expected = visibleText[aligned.length]
       if (expected !== undefined && unit.visible === expected) {
         aligned.push(unit)
-      } else if (unit.optional) {
-        continue
-      } else if (
-        unit.visible === ' ' &&
-        (aligned.length === 0 || visibleText[aligned.length - 1] === ' ' || expected === undefined)
-      ) {
-        continue
-      } else {
+      } else if (!unit.optional && !InlineMarkdownText.isCollapsedSpace(unit, visibleText, aligned.length)) {
         return null
       }
     }
     return aligned.length === visibleText.length ? aligned : null
   }
 
-  private static tokenize(source: string): SourceUnit[] {
-    const units: SourceUnit[] = []
-    const text = (start: number, end: number, char: string, inCode = false): void => {
-      units.push({ start, end, visible: /[\s ]/.test(char) ? ' ' : char, optional: false, inCode })
-    }
-    const markup = (start: number, end: number): void => {
-      units.push({ start, end, visible: null, optional: false, inCode: false })
-    }
-
-    let index = 0
-    while (index < source.length) {
-      const char = source[index]!
-      const rest = source.slice(index)
-
-      if (char === '\\' && index + 1 < source.length) {
-        const next = source[index + 1]!
-        if (next === '\n') {
-          text(index, index + 2, ' ')
-          index += 2
-          continue
-        }
-        if (ESCAPABLE.test(next)) {
-          text(index, index + 2, next)
-          index += 2
-          continue
-        }
-      }
-
-      if (char === '`') {
-        const fence = /^`+/.exec(rest)![0]
-        const close = InlineMarkdownText.findClosingBackticks(source, index + fence.length, fence.length)
-        if (close !== -1) {
-          markup(index, index + fence.length)
-          for (let inner = index + fence.length; inner < close; inner++) text(inner, inner + 1, source[inner]!, true)
-          markup(close, close + fence.length)
-          index = close + fence.length
-          continue
-        }
-        for (let inner = index; inner < index + fence.length; inner++) text(inner, inner + 1, '`')
-        index += fence.length
-        continue
-      }
-
-      if (char === '<') {
-        const autolink = AUTOLINK.exec(rest)
-        if (autolink) {
-          markup(index, index + 1)
-          for (let inner = 1; inner <= autolink[1]!.length; inner++)
-            text(index + inner, index + inner + 1, source[index + inner]!)
-          markup(index + autolink[0].length - 1, index + autolink[0].length)
-          index += autolink[0].length
-          continue
-        }
-        const tag = HTML_TAG.exec(rest)
-        if (tag) {
-          markup(index, index + tag[0].length)
-          index += tag[0].length
-          continue
-        }
-      }
-
-      if (char === '&') {
-        const entity = ENTITY_PATTERN.exec(rest)
-        const decoded = entity ? decodeEntity(entity[0]) : null
-        if (entity && decoded !== null && [...decoded].length === 1) {
-          text(index, index + entity[0].length, decoded)
-          index += entity[0].length
-          continue
-        }
-      }
-
-      if (char === '!' && source[index + 1] === '[') {
-        const imageEnd = InlineMarkdownText.findLinkEnd(source, index + 1)
-        if (imageEnd !== -1) {
-          markup(index, imageEnd)
-          index = imageEnd
-          continue
-        }
-      }
-
-      if (char === ']' && (source[index + 1] === '(' || source[index + 1] === '[')) {
-        const destinationEnd = InlineMarkdownText.findBalancedEnd(source, index + 1)
-        if (destinationEnd !== -1) {
-          markup(index, destinationEnd)
-          index = destinationEnd
-          continue
-        }
-      }
-
-      if (OPTIONAL_MARKUP.has(char)) {
-        units.push({ start: index, end: index + 1, visible: char, optional: true, inCode: false })
-        index++
-        continue
-      }
-
-      const codePoint = String.fromCodePoint(source.codePointAt(index)!)
-      text(index, index + codePoint.length, codePoint)
-      index += codePoint.length
-    }
-    return units
-  }
-
-  private static findClosingBackticks(source: string, from: number, length: number): number {
-    let index = from
-    while (index < source.length) {
-      const next = source.indexOf('`', index)
-      if (next === -1) return -1
-      const run = /^`+/.exec(source.slice(next))![0].length
-      if (run === length) return next
-      index = next + run
-    }
-    return -1
-  }
-
-  /** End of `[label](destination)` or `[label][ref]` starting at the `[` at `open`, or -1. */
-  private static findLinkEnd(source: string, open: number): number {
-    let depth = 0
-    for (let index = open; index < source.length; index++) {
-      const char = source[index]
-      if (char === '\\') {
-        index++
-      } else if (char === '[') {
-        depth++
-      } else if (char === ']' && --depth === 0) {
-        return source[index + 1] === '(' || source[index + 1] === '['
-          ? InlineMarkdownText.findBalancedEnd(source, index + 1)
-          : -1
-      }
-    }
-    return -1
-  }
-
-  /** End (exclusive) of the bracket group opening at `open` (`(` or `[`), or -1. */
-  private static findBalancedEnd(source: string, open: number): number {
-    const opener = source[open]
-    const closer = opener === '(' ? ')' : ']'
-    let depth = 0
-    for (let index = open; index < source.length; index++) {
-      const char = source[index]
-      if (char === '\\') {
-        index++
-      } else if (char === opener) {
-        depth++
-      } else if (char === closer && --depth === 0) {
-        return index + 1
-      } else if (char === '\n' && opener === '[') {
-        return -1
-      }
-    }
-    return -1
+  /** Whether `unit` is whitespace a reader does not see before `position`: next to a space, or at either end. */
+  private static isCollapsedSpace(unit: SourceUnit, visibleText: string, position: number): boolean {
+    if (unit.visible !== ' ') return false
+    return position === 0 || visibleText[position - 1] === ' ' || position >= visibleText.length
   }
 }
 
