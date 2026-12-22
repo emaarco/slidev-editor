@@ -3,7 +3,7 @@
  * import these types, nothing else crosses the boundary.
  */
 
-export const API_BASE = '__slidev-addon-editor'
+const API_BASE = '__slidev-addon-editor'
 
 export const ROUTES = {
   textResolve: `${API_BASE}/text/resolve`,
@@ -43,7 +43,7 @@ export interface SourceFallback {
   readonly line: number
 }
 
-export type EditFailureReason = 'not-found' | 'ambiguous' | 'unsafe' | 'conflict' | 'forbidden' | 'invalid-request'
+type EditFailureReason = 'not-found' | 'ambiguous' | 'unsafe' | 'conflict' | 'forbidden' | 'invalid-request'
 
 export interface EditFailure {
   readonly ok: false

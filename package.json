@@ -16,11 +16,13 @@
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
     "lint": "oxlint && npm run lint:bpmn",
     "lint:bpmn": "bpmnlint --max-warnings=0 \"examples/*/{public,chapter}/**/*.bpmn\"",
+    "lint:architecture": "depcruise packages",
+    "lint:unused": "knip --no-config-hints",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build",
+    "check": "npm run format:check && npm run lint && npm run lint:architecture && npm run lint:unused && npm run typecheck && npm run test && npm run build",
     "record:gifs": "node scripts/record-gifs.mjs"
   },
   "devDependencies": {
@@ -32,6 +34,8 @@
     "@types/react": "18.3.32",
     "@types/react-dom": "18.3.7",
     "bpmnlint": "12.2.0",
+    "dependency-cruiser": "18.9.1",
+    "knip": "6.56.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "prettier": "3.10.2",

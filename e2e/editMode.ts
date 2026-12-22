@@ -38,7 +38,7 @@ export async function commitEdit(page: Page): Promise<void> {
  * Waits until the slide has not changed for 500 ms. After a frontmatter change Slidev hot-updates a slide in more
  * than one step; an edit started between two steps is discarded on purpose (the slide changed under it).
  */
-export async function waitForQuietSlide(page: Page): Promise<void> {
+async function waitForQuietSlide(page: Page): Promise<void> {
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {

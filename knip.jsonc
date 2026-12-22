@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs", "guardrails/*.test.ts"],
+      "project": ["scripts/**", "tooling/**", "e2e/**", "types/**", "guardrails/*.ts", "*.ts"],
+      // .bpmnlintrc names the plugin; types/slidev-client.d.ts types Slidev's client with the addon's Vue.
+      "ignoreDependencies": ["@miragon/bpmnlint-plugin-rules", "vue"],
+      "ignoreBinaries": ["ffmpeg"],
+    },
+    "packages/editor": {
+      // The files Slidev loads by convention.
+      "entry": ["global-top.vue", "custom-nav-controls.vue", "setup/*.ts"],
+      "project": ["**/*.{ts,vue}"],
+    },
+    "examples/demo": {
+      // slides.md names the theme, the addons and the icons.
+      "ignoreDependencies": [
+        "@miragon/slidev-toolkit",
+        "@iconify-json/lucide",
+        "slidev-addon-diagram-js",
+        "slidev-addon-editor",
+        "slidev-addon-text-file-editor",
+        "vue",
+      ],
+    },
+    "examples/text-file-editor": {
+      "entry": ["setup/*.ts", "components/*.vue"],
+    },
+  },
+}

@@ -4,10 +4,10 @@ import type { EditApi } from '../api/EditApi.ts'
 import { type ActiveSlide, isExcludedFromText, isInline } from '../dom/slideDom.ts'
 import { findTextElement, ownTextOf, textTargetOf } from '../dom/textElements.ts'
 import type { SlidevBridge } from '../slidev/SlidevBridge.ts'
-import type { Notifications } from '../ui/Notifications.ts'
+import type { Notifications } from '../notifications/Notifications.ts'
 
-export const HIDDEN_ATTRIBUTE = 'data-slidev-addon-editor-hidden'
-export const EDITING_ATTRIBUTE = 'data-slidev-addon-editor-editing'
+const HIDDEN_ATTRIBUTE = 'data-slidev-addon-editor-hidden'
+const EDITING_ATTRIBUTE = 'data-slidev-addon-editor-editing'
 
 export interface TextEditDependencies {
   readonly api: EditApi

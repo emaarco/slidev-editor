@@ -11,7 +11,7 @@
   clicked.
 
 The built-in editors use the same public API as an editor from another addon: `slidev-addon-editor/contract` in the
-browser, `slidev-addon-editor/server` in the dev server (`test/editorBoundaries.test.ts` enforces it). A new editor is
+browser, `slidev-addon-editor/server` in the dev server (`npm run lint:architecture` enforces it). A new editor is
 a new adapter, in this package or in an addon of its own; the core does not change.
 
 ```mermaid
@@ -142,8 +142,9 @@ packages/editor/
     │   ├── registry/    EditorRegistry (rules) and the session's instance
     │   ├── text/        TextEditSession: one in-place text edit
     │   ├── editors/     EditorSession: one editor window (load, mount, save, conflict, close)
+    │   ├── notifications/  Notifications: short messages at the bottom of the screen
     │   ├── slidev/      SlidevBridge: everything asked of Slidev's client, in one place
-    │   └── ui/          EditLayer (hover, click, routing), EditorWindow, notifications, nav button
+    │   └── ui/          EditLayer (hover, click, routing), EditorWindow, NotificationStack, nav button
     └── server/
         ├── EditorPlugin.ts        Vite plugin, routes, the plugin API editor addons call
         ├── SlidevDeck.ts          port onto Slidev's resolved options
@@ -152,9 +153,11 @@ packages/editor/
         └── assets/                which files editors may touch, reading and writing them
 ```
 
-Dependencies point one way: `ui` → `text`/`editors` → `api`/`dom`/`registry` → `contract`/`shared`. The built-in editors
+Dependencies point one way: `ui` → `text`/`editors` → `api`/`dom`/`registry`/`slidev`/`notifications` →
+`contract`/`shared`. The built-in editors
 in `src/editors` reach the core only through `slidev-addon-editor/contract` and `/server`. The server never
-imports browser code, the browser imports only `shared` from the server side.
+imports browser code, the browser imports only `shared` from the server side. `.dependency-cruiser.cjs` holds these rules,
+and `guardrails/` proves that each one fires.
 
 ## Text: from a click to the file
 
@@ -200,7 +203,8 @@ Close ─► adapter.destroy() ─► page reload when something was saved
 | TypeScript 6 + `vue-tsc` | `vue-tsc` needs the JavaScript TypeScript API, which TypeScript 7 no longer ships; `types/slidev-client.d.ts` stands in for `@slidev/client`, whose sources do not compile under strict flags |
 | Vitest | Vite-native, runs the server domain and the registry without a browser |
 | Playwright | End-to-end against a real `slidev dev`: text, BPMN, Excalidraw, the example adapter, conflicts |
-| oxlint + Prettier | Fast linting with TypeScript, Vue and import rules (as in `slidev-addon-diagram-js`); Prettier for formatting |
+| oxlint + Prettier | Fast linting, type-aware through `oxlint-tsgolint`, with size limits and the encapsulation rules in `tooling/`; Prettier for formatting |
+| dependency-cruiser, knip | Who may import whom, and nothing unused |
 
 ### React 18
 

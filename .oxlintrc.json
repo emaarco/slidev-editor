@@ -34,7 +34,7 @@
     "encapsulation/no-utility-module": "error",
     "encapsulation/no-export-all": "error"
   },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**"],
+  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "guardrails/fixtures/**"],
   "overrides": [
     {
       "files": ["scripts/**"],

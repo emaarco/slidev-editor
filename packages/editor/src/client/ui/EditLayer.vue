@@ -14,7 +14,7 @@ import { SlidevBridge } from '../slidev/SlidevBridge.ts'
 import { type TextClick, TextEditSession } from '../text/TextEditSession.ts'
 import EditorWindow from './EditorWindow.vue'
 import NotificationStack from './NotificationStack.vue'
-import { Notifications } from './Notifications.ts'
+import { Notifications } from '../notifications/Notifications.ts'
 
 type Target =
   | {
