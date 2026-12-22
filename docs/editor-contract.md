@@ -90,6 +90,8 @@ deck-relative gets the base, same-origin absolute URLs become their path. Anythi
   editors use priority 0, so an addon takes over a component from them with `priority: 1`.
 - **Text in a claimed component:** text that shows one of the component's own string props, such as a
   `<Figure caption>` or a `<Card title>`, is edited as text on the slide; the rest of the component opens the editor.
+- **Text in a claimed layout:** when the slide's layout itself is claimed (the Miragon `bpmn` layout with its `diagram`
+  prop), every text the layout shows is edited as text, because its title and slots belong to the slide.
 - **Same id:** registering a second adapter with an id already in use throws. Ids are global; prefix yours
   (`acme-chart`).
 

@@ -141,7 +141,7 @@ packages/editor/
     ├── shared/          plain data shared by browser and server: HTTP protocol, visible-text rules
     ├── client/
     │   ├── api/         EditApi: the browser end of the endpoints
-    │   ├── dom/         slideDom, textElements, editCandidates: reading the rendered slide
+    │   ├── dom/         slideDom, textElements, editCandidates, editTarget: what a click on the slide edits
     │   ├── registry/    EditorRegistry (rules) and the session's instance
     │   ├── text/        TextEditSession: one in-place text edit
     │   ├── editors/     EditorSession: one editor window (load, mount, save, conflict, close)
