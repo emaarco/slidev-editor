@@ -24,7 +24,6 @@ import { fileURLToPath } from 'node:url'
 
 // This config lives in deck/, which is Slidev's Vite root (it loads
 // <entry-dir>/vite.config.ts). Chapters are deck/chapter/<chapter>/.
-// @ts-ignore
 const CHAPTER_DIR = resolve(dirname(fileURLToPath(import.meta.url)), 'chapter')
 
 const MIME = {
@@ -104,9 +103,15 @@ function chapterResources() {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const url = decodeURIComponent((req.url || '').split('?')[0])
-        if (!url.startsWith('/resources/')) return next()
+        if (!url.startsWith('/resources/')) {
+          next()
+          return
+        }
         const hit = collectResources().find((r) => r.url === url)
-        if (!hit) return next()
+        if (!hit) {
+          next()
+          return
+        }
         res.setHeader('Content-Type', MIME[extname(hit.file).toLowerCase()] || 'application/octet-stream')
         res.end(readResource(hit.file))
       })

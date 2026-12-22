@@ -31,19 +31,25 @@ export interface SvgExportSettings {
 export function svgExportSettingsOf(svg: string): SvgExportSettings {
   const start = svg.indexOf('<svg')
   const tag = /<svg\b[^>]*>/.exec(svg)?.[0] ?? ''
-  const width = /\bwidth="([\d.]+)"/.exec(tag)?.[1]
-  const height = /\bheight="([\d.]+)"/.exec(tag)?.[1]
-  const viewBoxWidth = /\bviewBox="[\d.-]+ [\d.-]+ ([\d.]+) [\d.]+"/.exec(tag)?.[1]
-  const background =
-    width && height
-      ? (new RegExp(`<rect x="0" y="0" width="${width}" height="${height}"[^>]*\\bfill="(#[\\da-fA-F]{3,8})"`).exec(
-          svg,
-        )?.[1] ?? null)
-      : null
-  const scale = width && viewBoxWidth ? Math.round((Number(width) / Number(viewBoxWidth)) * 100) / 100 : 1
   return {
     preamble: start > 0 ? svg.slice(0, start) : '',
-    background,
-    scale: Number.isFinite(scale) && scale > 0 ? scale : 1,
+    background: backgroundOf(svg, tag),
+    scale: exportScaleOf(tag),
   }
+}
+
+function backgroundOf(svg: string, tag: string): string | null {
+  const width = /\bwidth="([\d.]+)"/.exec(tag)?.[1]
+  const height = /\bheight="([\d.]+)"/.exec(tag)?.[1]
+  if (!width || !height) return null
+  const canvas = new RegExp(`<rect x="0" y="0" width="${width}" height="${height}"[^>]*\\bfill="(#[\\da-fA-F]{3,8})"`)
+  return canvas.exec(svg)?.[1] ?? null
+}
+
+function exportScaleOf(tag: string): number {
+  const width = /\bwidth="([\d.]+)"/.exec(tag)?.[1]
+  const viewBoxWidth = /\bviewBox="[\d.-]+ [\d.-]+ ([\d.]+) [\d.]+"/.exec(tag)?.[1]
+  if (!width || !viewBoxWidth) return 1
+  const scale = Math.round((Number(width) / Number(viewBoxWidth)) * 100) / 100
+  return Number.isFinite(scale) && scale > 0 ? scale : 1
 }

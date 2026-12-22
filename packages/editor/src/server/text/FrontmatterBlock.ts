@@ -6,6 +6,14 @@ import { type TextOccurrence, UnsafeEditError } from './TextOccurrence.ts'
 
 type PathKey = string | number
 
+/** A string value in the YAML, the characters it takes up and the keys that lead to it. */
+interface FoundScalar {
+  readonly type: Scalar['type']
+  readonly start: number
+  readonly end: number
+  readonly path: readonly PathKey[]
+}
+
 /**
  * A slide's YAML frontmatter. Layouts render some of its strings (`title`, `eyebrow`, …); this finds the string
  * scalars that show a given text and rewrites one of them in place, keeping comments, order and quoting style.
@@ -21,7 +29,9 @@ export class FrontmatterBlock {
       Scalar: (key, node, path) => {
         if (key === 'key' || typeof node.value !== 'string' || !node.range) return
         if (toVisibleText(node.value) !== visibleText) return
-        occurrences.push(new FrontmatterScalarOccurrence(this.segment, node, FrontmatterBlock.keyPath(path, node)))
+        const [start, end] = node.range
+        const scalar = { type: node.type, start, end, path: FrontmatterBlock.keyPath(path, node) }
+        occurrences.push(new FrontmatterScalarOccurrence(this.segment, scalar))
       },
     })
     return occurrences
@@ -34,7 +44,7 @@ export class FrontmatterBlock {
       const parent = chain[index - 1]
       const child = chain[index]
       if (isPair(child) && isScalar(child.key)) keys.push(String(child.key.value))
-      else if (isSeq(parent)) keys.push(parent.items.indexOf(child as never))
+      else if (isSeq(parent)) keys.push(parent.items.indexOf(child))
     }
     return keys
   }
@@ -47,18 +57,17 @@ class FrontmatterScalarOccurrence implements TextOccurrence {
 
   constructor(
     readonly segment: SourceSegment,
-    private readonly node: Scalar,
-    private readonly path: readonly PathKey[],
+    private readonly scalar: FoundScalar,
   ) {
-    this.start = node.range![0]
-    this.end = node.range![1]
-    this.kind = `frontmatter \`${path.join('.')}\``
+    this.start = scalar.start
+    this.end = scalar.end
+    this.kind = `frontmatter \`${scalar.path.join('.')}\``
   }
 
   rewrite(_oldText: string, newText: string): string {
-    if (this.node.type === 'BLOCK_LITERAL' || this.node.type === 'BLOCK_FOLDED')
+    if (this.scalar.type === 'BLOCK_LITERAL' || this.scalar.type === 'BLOCK_FOLDED')
       throw new UnsafeEditError('Multi-line YAML values are edited in the source.')
-    const replacement = FrontmatterScalarOccurrence.stringify(newText, this.node.type)
+    const replacement = FrontmatterScalarOccurrence.stringify(newText, this.scalar.type)
     const result = this.segment.withReplacement(this.start, this.end, replacement)
     this.verify(result, newText)
     return result
@@ -77,14 +86,16 @@ class FrontmatterScalarOccurrence implements TextOccurrence {
     const after = parseDocument(edited)
     if (after.errors.length > 0) throw new UnsafeEditError('The frontmatter would no longer be valid YAML.')
     const expected = structuredClone(before)
-    setAtPath(expected, this.path, newText)
+    setAtPath(expected, this.scalar.path, newText)
     if (!isDeepStrictEqual(after.toJS(), expected))
       throw new UnsafeEditError('The frontmatter would change in more than this value.')
   }
 }
 
 function setAtPath(target: unknown, path: readonly PathKey[], value: unknown): void {
+  const last = path.at(-1)
+  if (last === undefined) return
   let cursor = target as Record<PathKey, unknown>
   for (const key of path.slice(0, -1)) cursor = cursor[key] as Record<PathKey, unknown>
-  cursor[path.at(-1)!] = value
+  cursor[last] = value
 }

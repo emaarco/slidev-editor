@@ -1,5 +1,6 @@
 import { shallowReactive } from 'vue'
 import type { EditorContext, EditorInstance } from '../../contract/EditorAdapter.ts'
+import type { EditFailure } from '../../shared/protocol.ts'
 import type { EditApi } from '../api/EditApi.ts'
 import type { AdapterMatch } from '../registry/EditorRegistry.ts'
 import type { Notifications } from '../ui/Notifications.ts'
@@ -7,14 +8,29 @@ import { resolveAssetUrl } from './resolveAssetUrl.ts'
 
 export type EditorPhase = 'loading' | 'open' | 'saving' | 'conflict' | 'failed' | 'closed'
 
+interface EditorState {
+  phase: EditorPhase
+  dirty: boolean
+  file: string
+  error: string
+}
+
+export interface EditorSessionDependencies {
+  readonly api: EditApi
+  readonly notifications: Notifications
+  readonly colorScheme: 'light' | 'dark'
+  readonly onClosed: (saved: boolean) => void
+}
+
 /**
  * The host side of one editor window: loads the file, mounts the adapter's editor, saves through the dev server
  * with conflict detection, and tears everything down. Adapters see only `EditorContext`.
  */
 export class EditorSession {
-  readonly state = shallowReactive({ phase: 'loading' as EditorPhase, dirty: false, file: '', error: '' })
+  readonly state = shallowReactive<EditorState>({ phase: 'loading', dirty: false, file: '', error: '' })
   readonly label: string
   private instance: EditorInstance | null = null
+  private assetUrl = ''
   private baseHash = ''
   private savedOnce = false
   private closeAfterSave = false
@@ -22,10 +38,7 @@ export class EditorSession {
 
   constructor(
     private readonly match: AdapterMatch,
-    private readonly api: EditApi,
-    private readonly notifications: Notifications,
-    private readonly colorScheme: 'light' | 'dark',
-    private readonly onClosed: (saved: boolean) => void,
+    private readonly deps: EditorSessionDependencies,
   ) {
     this.label = match.adapter.label
   }
@@ -33,17 +46,18 @@ export class EditorSession {
   async open(container: HTMLElement): Promise<void> {
     const url = resolveAssetUrl(this.match.asset.url)
     if (!url) return this.fail('The component points at a file outside this deck.')
-    const document = await this.api.readAsset(url)
+    const document = await this.deps.api.readAsset(url)
     if (!document.ok) return this.fail(document.message)
     if (this.isClosed()) return
 
+    this.assetUrl = url
     this.baseHash = document.hash
     this.state.file = document.file
     const context: EditorContext = {
       container,
       asset: { url: document.url, file: document.file, content: document.content },
       candidate: this.match.candidate,
-      colorScheme: this.colorScheme,
+      colorScheme: this.deps.colorScheme,
       signal: this.abort.signal,
       setDirty: (dirty) => {
         if (this.state.phase !== 'closed') this.state.dirty = dirty
@@ -65,37 +79,45 @@ export class EditorSession {
    * the same intent to close.
    */
   async save(force = false, close = this.closeAfterSave): Promise<void> {
-    if (!this.instance || (this.state.phase !== 'open' && this.state.phase !== 'conflict')) return
+    const { instance } = this
+    if (!instance || (this.state.phase !== 'open' && this.state.phase !== 'conflict')) return
     this.closeAfterSave = close
     this.state.phase = 'saving'
-    let content: string
+    const content = await this.contentOf(instance)
+    if (content === null) return
+    const result = await this.deps.api.writeAsset({ url: this.assetUrl, content, baseHash: this.baseHash, force })
+    if (!result.ok) return this.onSaveRefused(result)
+
+    this.baseHash = result.hash
+    this.savedOnce = true
+    this.state.dirty = false
+    this.state.phase = 'open'
+    instance.saved?.()
+    this.deps.notifications.show('success', `Saved ${result.file}.`)
+    if (close) this.close(true)
+  }
+
+  /** The file contents the editor produces, or null after telling the person why it could not. */
+  private async contentOf(instance: EditorInstance): Promise<string | null> {
     try {
-      content = await this.instance.serialize()
+      return await instance.serialize()
     } catch (error) {
       this.state.phase = 'open'
-      this.notifications.show('error', `${this.label} could not produce the file: ${EditorSession.describe(error)}`)
+      this.deps.notifications.show(
+        'error',
+        `${this.label} could not produce the file: ${EditorSession.describe(error)}`,
+      )
+      return null
+    }
+  }
+
+  private onSaveRefused(failure: EditFailure): void {
+    if (failure.reason === 'conflict') {
+      this.state.phase = 'conflict'
       return
     }
-    const result = await this.api.writeAsset({
-      url: resolveAssetUrl(this.match.asset.url)!,
-      content,
-      baseHash: this.baseHash,
-      force,
-    })
-    if (result.ok) {
-      this.baseHash = result.hash
-      this.savedOnce = true
-      this.state.dirty = false
-      this.state.phase = 'open'
-      this.instance.saved?.()
-      this.notifications.show('success', `Saved ${result.file}.`)
-      if (close) this.close(true)
-    } else if (result.reason === 'conflict') {
-      this.state.phase = 'conflict'
-    } else {
-      this.state.phase = 'open'
-      this.notifications.show('error', result.message)
-    }
+    this.state.phase = 'open'
+    this.deps.notifications.show('error', failure.message)
   }
 
   /** Leaves the conflict without saving; the editor keeps the person's changes. */
@@ -114,7 +136,7 @@ export class EditorSession {
     this.state.phase = 'closed'
     this.abort.abort()
     this.destroyInstance()
-    this.onClosed(this.savedOnce)
+    this.deps.onClosed(this.savedOnce)
     return true
   }
 

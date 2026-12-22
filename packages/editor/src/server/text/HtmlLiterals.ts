@@ -1,5 +1,5 @@
 import { containsTemplateSyntax, toVisibleText } from '../../shared/visibleText.ts'
-import type { CodeRange } from './MarkdownBody.ts'
+import type { SourceRange } from './MarkdownBody.ts'
 import { decodeEntities } from './renderedText.ts'
 import type { SourceSegment } from './SourceSegment.ts'
 import { type TextOccurrence, UnsafeEditError } from './TextOccurrence.ts'
@@ -7,7 +7,7 @@ import { type TextOccurrence, UnsafeEditError } from './TextOccurrence.ts'
 const TAG = /<(\/?)([A-Za-z][\w.:-]*)((?:\s(?:[^<>"']|"[^"]*"|'[^']*')*)?)\/?>/g
 const ATTRIBUTE = /(\s)([^\s=/>"']+)\s*=\s*("([^"]*)"|'([^']*)')/g
 /** Attributes that never hold text a reader sees on the slide. */
-const NON_TEXT_ATTRIBUTES = new Set([
+const NON_TEXT_ATTRIBUTES: ReadonlySet<string> = new Set([
   'class',
   'style',
   'id',
@@ -30,7 +30,7 @@ const NON_TEXT_ATTRIBUTES = new Set([
   'transition',
   'at',
 ])
-const RAW_TEXT_TAGS = new Set(['script', 'style', 'template'])
+const RAW_TEXT_TAGS: ReadonlySet<string> = new Set(['script', 'style', 'template'])
 
 /**
  * Text written as HTML or Vue markup in a slide: a static attribute such as `<Card title="…">` or text between
@@ -39,7 +39,7 @@ const RAW_TEXT_TAGS = new Set(['script', 'style', 'template'])
 export class HtmlLiterals {
   constructor(
     private readonly segment: SourceSegment,
-    private readonly codeRanges: readonly CodeRange[],
+    private readonly codeRanges: readonly SourceRange[],
   ) {}
 
   occurrencesOf(visibleText: string): TextOccurrence[] {
@@ -50,23 +50,25 @@ export class HtmlLiterals {
       const tagStart = tag.index
       const [, closing, name, attributes] = tag as unknown as [string, string, string, string]
       if (previousTag && !(RAW_TEXT_TAGS.has(previousTag.name.toLowerCase()) && !previousTag.closing)) {
-        this.collectText(previousTag.end, tagStart, visibleText, occurrences)
+        occurrences.push(...this.textBetween({ start: previousTag.end, end: tagStart }, visibleText))
       }
-      if (!closing) this.collectAttributes(tagStart + 1 + name.length, attributes, visibleText, occurrences)
+      if (!closing) occurrences.push(...this.attributesOf(tagStart + 1 + name.length, attributes, visibleText))
       previousTag = { end: tagStart + tag[0].length, name, closing: closing === '/' }
     }
     return occurrences
   }
 
-  private collectText(from: number, to: number, visibleText: string, into: TextOccurrence[]): void {
-    const raw = this.segment.text.slice(from, to)
-    if (raw.trim() === '' || toVisibleText(decodeEntities(raw)) !== visibleText) return
+  private textBetween({ start, end }: SourceRange, visibleText: string): TextOccurrence[] {
+    const raw = this.segment.text.slice(start, end)
+    if (raw.trim() === '' || toVisibleText(decodeEntities(raw)) !== visibleText) return []
     const leading = raw.length - raw.trimStart().length
     const trailing = raw.length - raw.trimEnd().length
-    into.push(new HtmlTextOccurrence(this.segment, from + leading, to - trailing))
+    return [new HtmlTextOccurrence(this.segment, start + leading, end - trailing)]
   }
 
-  private collectAttributes(offset: number, attributes: string, visibleText: string, into: TextOccurrence[]): void {
+  /** The attributes showing `visibleText` among `attributes`, a tag's source from `offset` on. */
+  private attributesOf(offset: number, attributes: string, visibleText: string): TextOccurrence[] {
+    const occurrences: TextOccurrence[] = []
     for (const attribute of attributes.matchAll(ATTRIBUTE)) {
       const [, , name, quoted, doubleValue, singleValue] = attribute as unknown as [
         string,
@@ -80,10 +82,12 @@ export class HtmlLiterals {
       const value = doubleValue ?? singleValue ?? ''
       if (toVisibleText(decodeEntities(value)) !== visibleText) continue
       const valueStart = offset + attribute.index + attribute[0].length - quoted.length + 1
-      into.push(
-        new HtmlAttributeOccurrence(this.segment, valueStart, valueStart + value.length, name, quoted[0] as '"' | "'"),
+      const range = { start: valueStart, end: valueStart + value.length }
+      occurrences.push(
+        new HtmlAttributeOccurrence(this.segment, range, { name, quote: quoted.startsWith('"') ? '"' : "'" }),
       )
     }
+    return occurrences
   }
 
   /** The segment with code and HTML comments blanked out (same length), so their contents are never matched. */
@@ -119,16 +123,20 @@ class HtmlTextOccurrence implements TextOccurrence {
 }
 
 class HtmlAttributeOccurrence implements TextOccurrence {
+  readonly start: number
+  readonly end: number
   readonly kind: string
+  private readonly quote: '"' | "'"
 
   constructor(
     readonly segment: SourceSegment,
-    readonly start: number,
-    readonly end: number,
-    attribute: string,
-    private readonly quote: '"' | "'",
+    range: SourceRange,
+    attribute: { readonly name: string; readonly quote: '"' | "'" },
   ) {
-    this.kind = `attribute \`${attribute}\``
+    this.start = range.start
+    this.end = range.end
+    this.kind = `attribute \`${attribute.name}\``
+    this.quote = attribute.quote
   }
 
   rewrite(_oldText: string, newText: string): string {

@@ -9,7 +9,7 @@ import type {
   TextTarget,
 } from '../../shared/protocol.ts'
 import { containsTemplateSyntax, toVisibleText } from '../../shared/visibleText.ts'
-import { DeckSources, type LoadedSlide } from './DeckSources.ts'
+import type { DeckSources, LoadedSlide } from './DeckSources.ts'
 import { SlideText } from './SlideText.ts'
 import { type TextOccurrence, UnsafeEditError } from './TextOccurrence.ts'
 
@@ -54,7 +54,7 @@ export class TextEditService {
     const { occurrence, loaded } = found
     try {
       const segmentText = occurrence.rewrite(toVisibleText(request.text), newText)
-      const file = loaded.files.get(occurrence.segment.absoluteFile)!
+      const file = loaded.files.contentOf(occurrence.segment.absoluteFile)
       const segment = occurrence.segment
       const updated = file.slice(0, segment.offset) + segmentText + file.slice(segment.offset + segment.text.length)
       await writeFile(segment.absoluteFile, updated, 'utf8')
@@ -91,7 +91,8 @@ export class TextEditService {
     const visibleText = toVisibleText(target.text)
     const occurrences = new SlideText(loaded.segments).occurrencesOf(visibleText)
 
-    if (occurrences.length === 0) {
+    const [first] = occurrences
+    if (!first) {
       return {
         ok: false,
         reason: 'not-found',
@@ -99,10 +100,9 @@ export class TextEditService {
         fallback,
       }
     }
-    if (occurrences.length === 1) return { occurrence: occurrences[0]!, loaded }
-    if (target.occurrenceCount === occurrences.length && occurrences[target.occurrence]) {
-      return { occurrence: occurrences[target.occurrence]!, loaded }
-    }
+    if (occurrences.length === 1) return { occurrence: first, loaded }
+    const shown = occurrences[target.occurrence]
+    if (target.occurrenceCount === occurrences.length && shown) return { occurrence: shown, loaded }
     return {
       ok: false,
       reason: 'ambiguous',

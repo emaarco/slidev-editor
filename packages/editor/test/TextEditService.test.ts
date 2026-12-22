@@ -39,26 +39,24 @@ const CHAPTER = `# Chapter heading
 `
 
 let root: string
-let deck: { userRoot: string; data: SlidevDeck['data'] }
+let deck: SlidevDeck
 
 async function reload(): Promise<void> {
-  const data = await load({ userRoot: root, roots: [root] }, join(root, 'slides.md'))
-  deck.data = data as unknown as SlidevDeck['data']
+  deck = { userRoot: root, data: await load({ userRoot: root, roots: [root] }, join(root, 'slides.md')) }
 }
 
 function service(): TextEditService {
   return new TextEditService(new DeckSources(deck, 0), root)
 }
 
-function target(slideNo: number, text: string, occurrence = 0, occurrenceCount = 1) {
-  return { slideNo, text, occurrence, occurrenceCount }
+function target(slideNo: number, text: string, position = { occurrence: 0, occurrenceCount: 1 }) {
+  return { slideNo, text, ...position }
 }
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'slidev-addon-editor-'))
   await writeFile(join(root, 'slides.md'), ENTRY)
   await writeFile(join(root, 'chapter.md'), CHAPTER)
-  deck = { userRoot: root, data: undefined as unknown as SlidevDeck['data'] }
   await reload()
 })
 
@@ -96,9 +94,9 @@ describe('TextEditService', () => {
   })
 
   it('uses the position among identical texts only when the counts agree', async () => {
-    const ambiguous = await service().resolve(target(3, 'a point', 1, 3))
+    const ambiguous = await service().resolve(target(3, 'a point', { occurrence: 1, occurrenceCount: 3 }))
     expect(ambiguous).toMatchObject({ ok: false, reason: 'ambiguous' })
-    await service().commit({ ...target(3, 'a point', 1, 2), newText: 'second point' })
+    await service().commit({ ...target(3, 'a point', { occurrence: 1, occurrenceCount: 2 }), newText: 'second point' })
     expect(await readFile(join(root, 'chapter.md'), 'utf8')).toContain('- a point\n- second point\n')
   })
 

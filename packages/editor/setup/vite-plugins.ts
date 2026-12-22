@@ -9,6 +9,6 @@ import { editorPlugin } from '../src/server/index.ts'
  * offered in `slidev dev` only, and not at all when the deck sets `editor: false`.
  */
 export default (options: ResolvedSlidevOptions) => {
-  if (options.mode !== 'dev' || options.data.config.editor === false) return []
+  if (options.mode !== 'dev' || !options.data.config.editor) return []
   return [editorPlugin(options), bpmnAssets(), excalidrawAssets(), diagramJsAssets()]
 }

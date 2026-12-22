@@ -53,8 +53,8 @@ interface EditorContext {
   readonly candidate: EditCandidate // the claimed component instance, with its props
   readonly colorScheme: 'light' | 'dark'
   readonly signal: AbortSignal
-  setDirty(dirty: boolean): void
-  requestSave(): void
+  readonly setDirty: (dirty: boolean) => void
+  readonly requestSave: () => void
 }
 
 interface EditorInstance {

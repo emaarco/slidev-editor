@@ -18,6 +18,17 @@ function importsOf(path: string): string[] {
   return [...readFileSync(path, 'utf8').matchAll(SPECIFIER)].map((match) => match[1] ?? '')
 }
 
+function forbiddenImportsOf({ editor, path }: { editor: string; path: string }): string[] {
+  const api = path.endsWith('/server.ts') ? 'slidev-addon-editor/server' : 'slidev-addon-editor/contract'
+  const leavesFolder = (specifier: string) =>
+    relative(join(EDITORS, editor), resolve(path, '..', specifier)).startsWith('..')
+  return importsOf(path).filter(
+    (specifier) =>
+      (specifier.startsWith('.') && leavesFolder(specifier)) ||
+      (specifier.startsWith('slidev-addon-editor') && specifier !== api),
+  )
+}
+
 describe('built-in editors', () => {
   it('are found', () => {
     expect(new Set(editorFiles.map((file) => file.editor))).toEqual(new Set(['bpmn', 'diagram-js', 'excalidraw']))
@@ -25,15 +36,8 @@ describe('built-in editors', () => {
 
   it.each(editorFiles.map((file) => [relative(EDITORS, file.path), file] as const))(
     '%s uses only its own folder and the public API',
-    (_, { editor, path }) => {
-      const isServerFile = path.endsWith('/server.ts')
-      for (const specifier of importsOf(path)) {
-        if (specifier.startsWith('.')) {
-          expect(relative(join(EDITORS, editor), resolve(path, '..', specifier)), specifier).not.toMatch(/^\.\./)
-        } else if (specifier.startsWith('slidev-addon-editor')) {
-          expect(specifier).toBe(isServerFile ? 'slidev-addon-editor/server' : 'slidev-addon-editor/contract')
-        }
-      }
+    (_, file) => {
+      expect(forbiddenImportsOf(file)).toEqual([])
     },
   )
 })

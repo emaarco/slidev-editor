@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { AssetMapping } from '../src/server/assets/AssetMapping.ts'
 import { AssetPolicy } from '../src/server/assets/AssetPolicy.ts'
 import { AssetStore } from '../src/server/assets/AssetStore.ts'
+import type { AssetDocument } from '../src/shared/protocol.ts'
 
 let root: string
 let outside: string
@@ -22,11 +23,22 @@ beforeEach(async () => {
   await writeFile(join(outside, 'secret.bpmn'), 'secret')
   await symlink(join(outside, 'secret.bpmn'), join(root, 'public/linked.bpmn'))
   const mappings = [new AssetMapping({ url: '/resources/:chapter/*', file: 'chapter/:chapter/resources/*' })]
-  policy = new AssetPolicy(root, join(root, 'public'), '/', () => mappings)
+  policy = new AssetPolicy({
+    deckRoot: root,
+    publicDir: join(root, 'public'),
+    base: '/',
+    mappings: () => mappings,
+  })
   policy.allow('bpmn', ['.bpmn'])
   policy.allow('excalidraw', ['.excalidraw.svg'])
   store = new AssetStore(policy)
 })
+
+async function openDocument(url: string): Promise<AssetDocument> {
+  const opened = await store.read(url)
+  if (!opened.ok) throw new Error(opened.message)
+  return opened
+}
 
 describe('AssetMapping', () => {
   it('maps named segments and the rest of the path', () => {
@@ -71,16 +83,14 @@ describe('AssetPolicy', () => {
 
 describe('AssetStore', () => {
   it('saves when the file is still the version the editor opened', async () => {
-    const opened = await store.read('/order.bpmn')
-    if (!opened.ok) throw new Error(opened.message)
+    const opened = await openDocument('/order.bpmn')
     const saved = await store.write({ url: '/order.bpmn', content: '<definitions id="new"/>', baseHash: opened.hash })
     expect(saved).toMatchObject({ ok: true, file: 'public/order.bpmn' })
     expect(await readFile(join(root, 'public/order.bpmn'), 'utf8')).toBe('<definitions id="new"/>')
   })
 
   it('refuses to overwrite a file that changed on disk, unless forced', async () => {
-    const opened = await store.read('/order.bpmn')
-    if (!opened.ok) throw new Error(opened.message)
+    const opened = await openDocument('/order.bpmn')
     await writeFile(join(root, 'public/order.bpmn'), '<definitions id="external"/>')
     const conflict = await store.write({ url: '/order.bpmn', content: 'mine', baseHash: opened.hash })
     expect(conflict).toMatchObject({ ok: false, reason: 'conflict' })

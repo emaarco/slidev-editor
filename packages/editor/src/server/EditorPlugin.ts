@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
-import { ROUTES } from '../shared/protocol.ts'
+import { type EditFailure, ROUTES } from '../shared/protocol.ts'
 import { AssetMapping, type AssetMappingConfig } from './assets/AssetMapping.ts'
 import { AssetPolicy } from './assets/AssetPolicy.ts'
 import { AssetStore } from './assets/AssetStore.ts'
@@ -43,7 +43,12 @@ export function editorPlugin(deck: SlidevDeck): Plugin & { api: EditorPluginApi 
     },
     configureServer(server) {
       const { base, publicDir } = server.config
-      policy = new AssetPolicy(deck.userRoot, publicDir || null, base, () => mappingsOf(deck))
+      policy = new AssetPolicy({
+        deckRoot: deck.userRoot,
+        publicDir: publicDir || null,
+        base,
+        mappings: () => mappingsOf(deck),
+      })
       for (const [owner, extensions] of pending.splice(0)) policy.allow(owner, extensions)
       const routes = new EditRoutes(
         base,
@@ -91,6 +96,22 @@ function mappingsOf(deck: SlidevDeck): AssetMapping[] {
   })
 }
 
+type Route = keyof typeof ROUTES
+
+interface Reply {
+  readonly status: number
+  readonly body: object
+}
+
+const INVALID_REQUEST: Reply = {
+  status: 400,
+  body: {
+    ok: false,
+    reason: 'invalid-request',
+    message: 'The request is not a valid edit request.',
+  } satisfies EditFailure,
+}
+
 class EditRoutes {
   constructor(
     private readonly base: string,
@@ -100,8 +121,7 @@ class EditRoutes {
 
   async handle(request: IncomingMessage, response: ServerResponse, next: () => void): Promise<void> {
     const url = new URL(request.url ?? '/', 'http://deck')
-    const route = Object.entries(ROUTES).find(([, path]) => url.pathname === `${this.base}${path}`)?.[0] as
-      keyof typeof ROUTES | undefined
+    const route = this.routeAt(url.pathname)
     if (!route) return next()
 
     const isWrite = request.method === 'POST'
@@ -114,26 +134,27 @@ class EditRoutes {
     }
     if (!isWrite) return replyJson(response, 405, { ok: false, reason: 'invalid-request', message: 'Use POST.' })
 
-    const body = await readJsonBody(request)
+    const reply = await this.write(route, await readJsonBody(request))
+    replyJson(response, reply.status, reply.body)
+  }
+
+  private routeAt(pathname: string): Route | undefined {
+    return Object.entries(ROUTES).find(([, path]) => pathname === `${this.base}${path}`)?.[0] as Route | undefined
+  }
+
+  private async write(route: Route, body: unknown): Promise<Reply> {
     if (route === 'textResolve') {
       const target = parseTextTarget(body)
-      return target ? replyJson(response, 200, await this.text.resolve(target)) : EditRoutes.invalid(response)
+      return target ? { status: 200, body: await this.text.resolve(target) } : INVALID_REQUEST
     }
     if (route === 'textCommit') {
       const commit = parseTextCommit(body)
-      return commit ? replyJson(response, 200, await this.text.commit(commit)) : EditRoutes.invalid(response)
+      return commit ? { status: 200, body: await this.text.commit(commit) } : INVALID_REQUEST
     }
     const write = parseAssetWrite(body)
-    if (!write) return EditRoutes.invalid(response)
+    if (!write) return INVALID_REQUEST
     const result = await this.assets.write(write)
-    replyJson(response, result.ok ? 200 : result.reason === 'conflict' ? 409 : 403, result)
-  }
-
-  private static invalid(response: ServerResponse): void {
-    replyJson(response, 400, {
-      ok: false,
-      reason: 'invalid-request',
-      message: 'The request is not a valid edit request.',
-    })
+    if (result.ok) return { status: 200, body: result }
+    return { status: result.reason === 'conflict' ? 409 : 403, body: result }
   }
 }

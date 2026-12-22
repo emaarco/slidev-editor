@@ -2,7 +2,7 @@ import { createMarkdownExit, type Token } from 'markdown-exit'
 import { containsTemplateSyntax, toVisibleText } from '../../shared/visibleText.ts'
 import { InlineMarkdownText } from './InlineMarkdownText.ts'
 import { htmlToText } from './renderedText.ts'
-import { SourceSegment } from './SourceSegment.ts'
+import type { SourceSegment } from './SourceSegment.ts'
 import { type TextOccurrence, UnsafeEditError } from './TextOccurrence.ts'
 
 /** One block's inline text (heading, paragraph, table cell) and where its characters sit in the segment. */
@@ -14,10 +14,17 @@ interface InlineBlock {
   readonly offsets: readonly number[]
 }
 
+interface TableCell {
+  readonly row: Token
+  readonly column: number
+}
+
+const TABLE_CELL = 'Markdown table cell'
+
 const markdown = createMarkdownExit({ html: true, linkify: true, xhtmlOut: true })
 
-/** Ranges (segment offsets) the HTML literal scan must not look into: fenced and indented code. */
-export interface CodeRange {
+/** A range of segment offsets. */
+export interface SourceRange {
   readonly start: number
   readonly end: number
 }
@@ -28,7 +35,8 @@ export interface CodeRange {
  */
 export class MarkdownBody {
   readonly blocks: readonly InlineBlock[]
-  readonly codeRanges: readonly CodeRange[]
+  /** Fenced and indented code, which the HTML literal scan must not look into. */
+  readonly codeRanges: readonly SourceRange[]
   private readonly structure: string
 
   constructor(readonly segment: SourceSegment) {
@@ -40,7 +48,7 @@ export class MarkdownBody {
 
   occurrencesOf(visibleText: string): TextOccurrence[] {
     return this.blocks.flatMap((block, index) =>
-      block.visibleText === visibleText ? [new MarkdownInlineOccurrence(this, index)] : [],
+      block.visibleText === visibleText ? [new MarkdownInlineOccurrence(this, block, index)] : [],
     )
   }
 
@@ -51,31 +59,29 @@ export class MarkdownBody {
       throw new UnsafeEditError(
         'The edit would change the structure of the slide (e.g. turn text into a list or heading).',
       )
-    const edited = new SourceSegment(this.segment.absoluteFile, this.segment.offset, newText, this.segment.firstLine)
-    const after = MarkdownBody.collectBlocks(tokens, edited)
+    const after = MarkdownBody.collectBlocks(tokens, this.segment.withText(newText))
     const changed =
       after.length === this.blocks.length &&
-      after.every((block, i) => block.visibleText === (i === index ? expected : this.blocks[i]!.visibleText))
+      after.every((block, i) => block.visibleText === (i === index ? expected : this.blocks[i]?.visibleText))
     if (!changed) throw new UnsafeEditError('After the edit the slide would not show exactly the typed text.')
   }
 
   private static collectBlocks(tokens: readonly Token[], segment: SourceSegment): InlineBlock[] {
     const blocks: InlineBlock[] = []
     const open: Token[] = []
-    let tableRow: { token: Token; cell: number } | null = null
+    let row: Token | null = null
+    let column = 0
     for (const token of tokens) {
       if (token.nesting === 1) open.push(token)
       if (token.nesting === -1) open.pop()
-      if (token.type === 'tr_open') tableRow = { token, cell: 0 }
-      if (token.type !== 'inline') continue
-
-      const parent = open.at(-1)
-      const kind = MarkdownBody.kindOf(open)
-      if (!parent || !kind) continue
-      const offsets =
-        parent.type === 'th_open' || parent.type === 'td_open'
-          ? tableRow && MarkdownBody.cellOffsets(segment, tableRow.token, tableRow.cell++, token.content)
-          : token.map && MarkdownBody.lineOffsets(segment, token.map[0], token.content)
+      if (token.type === 'tr_open') {
+        row = token
+        column = 0
+      }
+      const kind = token.type === 'inline' ? MarkdownBody.kindOf(open) : null
+      if (!kind) continue
+      const cell = kind === TABLE_CELL && row ? { row, column: column++ } : null
+      const offsets = MarkdownBody.offsetsOf(segment, token, cell)
       if (!offsets) continue
       blocks.push({
         kind,
@@ -87,10 +93,15 @@ export class MarkdownBody {
     return blocks
   }
 
+  private static offsetsOf(segment: SourceSegment, token: Token, cell: TableCell | null): number[] | null {
+    if (cell) return MarkdownBody.cellOffsets(segment, cell, token.content)
+    return token.map && MarkdownBody.lineOffsets(segment, token.map[0], token.content)
+  }
+
   private static kindOf(open: readonly Token[]): string | null {
     const parent = open.at(-1)?.type
     if (parent === 'heading_open') return 'Markdown heading'
-    if (parent === 'th_open' || parent === 'td_open') return 'Markdown table cell'
+    if (parent === 'th_open' || parent === 'td_open') return TABLE_CELL
     if (parent !== 'paragraph_open') return null
     if (open.some((token) => token.type === 'list_item_open')) return 'Markdown list item'
     if (open.some((token) => token.type === 'blockquote_open')) return 'Markdown quote'
@@ -130,7 +141,7 @@ export class MarkdownBody {
     }
   }
 
-  private static cellOffsets(segment: SourceSegment, row: Token, cell: number, content: string): number[] | null {
+  private static cellOffsets(segment: SourceSegment, { row, column }: TableCell, content: string): number[] | null {
     if (!row.map) return null
     const line = segment.lineText(row.map[0])
     const cells: { start: number; end: number }[] = []
@@ -145,19 +156,21 @@ export class MarkdownBody {
       (candidate, index) =>
         !((index === 0 || index === cells.length - 1) && line.slice(candidate.start, candidate.end).trim() === ''),
     )
-    const target = bodyCells[cell]
+    const target = bodyCells[column]
     if (!target) return null
     const raw = line.slice(target.start, target.end)
-    const column = raw.indexOf(content)
-    if (column === -1 || content === '') return null
-    const begin = segment.lineStart(row.map[0]) + target.start + column
+    const contentStart = raw.indexOf(content)
+    if (contentStart === -1 || content === '') return null
+    const begin = segment.lineStart(row.map[0]) + target.start + contentStart
     return Array.from({ length: content.length + 1 }, (_, index) => begin + index)
   }
 
-  private static collectCode(tokens: readonly Token[], segment: SourceSegment): CodeRange[] {
-    return tokens
-      .filter((token) => (token.type === 'fence' || token.type === 'code_block') && token.map)
-      .map((token) => ({ start: segment.lineStart(token.map![0]), end: segment.lineStart(token.map![1]) }))
+  private static collectCode(tokens: readonly Token[], segment: SourceSegment): SourceRange[] {
+    return tokens.flatMap(({ type, map }) =>
+      (type === 'fence' || type === 'code_block') && map
+        ? [{ start: segment.lineStart(map[0]), end: segment.lineStart(map[1]) }]
+        : [],
+    )
   }
 
   private static structureOf(tokens: readonly Token[]): string {
@@ -176,19 +189,18 @@ class MarkdownInlineOccurrence implements TextOccurrence {
 
   constructor(
     private readonly body: MarkdownBody,
+    private readonly block: InlineBlock,
     private readonly blockIndex: number,
   ) {
-    const block = body.blocks[blockIndex]!
     this.segment = body.segment
-    this.start = block.offsets[0]!
-    this.end = block.offsets.at(-1)!
+    this.start = this.sourceOffset(0)
+    this.end = this.sourceOffset(block.offsets.length - 1)
     this.kind = block.kind
   }
 
   rewrite(oldText: string, newText: string): string {
     if (containsTemplateSyntax(newText)) throw new UnsafeEditError('`{{` and `}}` would be read as Vue code.')
-    const block = this.body.blocks[this.blockIndex]!
-    const inline = new InlineMarkdownText(block.inline)
+    const inline = new InlineMarkdownText(this.block.inline)
     let lastProblem = 'The typed text cannot be written as Markdown here.'
     for (const edit of inline.edits(oldText, newText)) {
       const rendered = toVisibleText(htmlToText(markdown.renderInline(inline.apply(edit))))
@@ -196,12 +208,18 @@ class MarkdownInlineOccurrence implements TextOccurrence {
         lastProblem = `The Markdown for the typed text would render as "${rendered}".`
         continue
       }
-      const start = block.offsets[edit.start]!
-      const end = edit.end > edit.start ? block.offsets[edit.end - 1]! + 1 : start
+      const start = this.sourceOffset(edit.start)
+      const end = edit.end > edit.start ? this.sourceOffset(edit.end - 1) + 1 : start
       const result = this.segment.withReplacement(start, end, edit.replacement)
       this.body.verify(result, this.blockIndex, newText)
       return result
     }
     throw new UnsafeEditError(lastProblem)
+  }
+
+  private sourceOffset(inlineOffset: number): number {
+    const offset = this.block.offsets[inlineOffset]
+    if (offset === undefined) throw new UnsafeEditError('The text could not be traced back to the Markdown source.')
+    return offset
   }
 }

@@ -38,7 +38,7 @@ export class AssetMapping {
     if (!match) return null
     let file = this.config.file
     this.parameters.forEach((name, index) => {
-      file = file.replace(name === '*' ? '*' : `:${name}`, match[index + 1]!)
+      file = file.replace(name === '*' ? '*' : `:${name}`, match[index + 1] ?? '')
     })
     return file
   }

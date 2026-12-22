@@ -9,15 +9,17 @@ export function resolveAssetUrl(
 ): string | null {
   const trimmed = url.trim()
   if (trimmed === '' || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return null
-  if (/^[a-z][a-z\d+.-]*:/i.test(trimmed) || trimmed.startsWith('//')) {
-    try {
-      const parsed = new URL(trimmed, origin)
-      return parsed.origin === origin ? parsed.pathname : null
-    } catch {
-      return null
-    }
-  }
-  const path = trimmed.split(/[?#]/)[0]!
+  if (/^[a-z][a-z\d+.-]*:/i.test(trimmed) || trimmed.startsWith('//')) return sameOriginPath(trimmed, origin)
+  const path = trimmed.replace(/[?#].*$/s, '')
   if (path.startsWith('/')) return path
   return `${base.endsWith('/') ? base : `${base}/`}${path.replace(/^\.\//, '')}`
+}
+
+function sameOriginPath(url: string, origin: string): string | null {
+  try {
+    const parsed = new URL(url, origin)
+    return parsed.origin === origin ? parsed.pathname : null
+  } catch {
+    return null
+  }
 }

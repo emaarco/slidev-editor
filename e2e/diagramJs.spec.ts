@@ -16,7 +16,13 @@ function tile(slide: Locator, index: number): Locator {
   return slide.locator('.grid > *').nth(index)
 }
 
-async function openTile(page: Page, slideNo: number, index: number, label: string): Promise<Locator> {
+interface Tile {
+  readonly slideNo: number
+  readonly index: number
+  readonly label: string
+}
+
+async function openTile(page: Page, { slideNo, index, label }: Tile): Promise<Locator> {
   const slide = await openSlide(page, slideNo)
   await tile(slide, index).hover({ position: { x: 100, y: 100 } })
   await expect(page.locator('.sae-outline__label')).toHaveText(`Open in ${label}`)
@@ -50,7 +56,7 @@ const edited: [string, number, number, string, DeckFile][] = [
 for (const [name, slideNo, index, label, file] of edited) {
   test(`${name}: opens in the diagram-js modeler, saves the change and shows it after the reload`, async ({ page }) => {
     const before = await readDeckFile(file)
-    const window = await openTile(page, slideNo, index, label)
+    const window = await openTile(page, { slideNo, index, label })
     const deleted = await deleteAShape(page, window)
     await saveAndClose(page, window)
 
@@ -63,7 +69,7 @@ for (const [name, slideNo, index, label, file] of edited) {
 }
 
 test('Team Topologies: opens in the diagram-js modeler and saves the map unchanged', async ({ page }) => {
-  const window = await openTile(page, 8, 0, 'Team Topologies modeler')
+  const window = await openTile(page, { slideNo: 8, index: 0, label: 'Team Topologies modeler' })
   await expect(window).not.toContainText('unsaved changes')
   await saveAndClose(page, window)
   expect(await readDeckFile('teamTopologies')).toContain('Checkout & Payments')

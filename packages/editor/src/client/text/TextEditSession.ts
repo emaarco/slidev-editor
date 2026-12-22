@@ -16,27 +16,44 @@ export interface TextEditDependencies {
   readonly onEnd: () => void
 }
 
+/** The text block a person clicked, and where. */
+export interface TextClick {
+  readonly element: HTMLElement
+  readonly slide: ActiveSlide
+  readonly point: { readonly x: number; readonly y: number }
+}
+
+/** A click whose text the server has traced to its source. */
+interface TracedClick extends TextClick {
+  readonly target: TextTarget
+  readonly unlockShortcuts: () => void
+}
+
 /**
  * Editing one text block on the slide. The rendered element stays untouched (Vue owns it): an editable copy takes its
  * place until the deck re-renders the slide from the saved source, so typing never corrupts what Vue manages.
  */
 export class TextEditSession {
   private phase: 'editing' | 'saving' | 'ended' = 'editing'
+  private readonly original: HTMLElement
+  private readonly slide: ActiveSlide
+  private readonly target: TextTarget
+  private readonly unlockShortcuts: () => void
   private readonly copy: HTMLElement
   private readonly watcher: MutationObserver
   private readonly abort = new AbortController()
 
   private constructor(
-    private readonly original: HTMLElement,
-    private readonly slide: ActiveSlide,
-    private readonly target: TextTarget,
+    { element, slide, point, target, unlockShortcuts }: TracedClick,
     private readonly deps: TextEditDependencies,
-    private readonly unlockShortcuts: () => void,
-    point: { x: number; y: number },
   ) {
-    this.copy = TextEditSession.editableCopyOf(original)
-    original.after(this.copy)
-    original.setAttribute(HIDDEN_ATTRIBUTE, '')
+    this.original = element
+    this.slide = slide
+    this.target = target
+    this.unlockShortcuts = unlockShortcuts
+    this.copy = TextEditSession.editableCopyOf(element)
+    element.after(this.copy)
+    element.setAttribute(HIDDEN_ATTRIBUTE, '')
     this.watcher = this.watchOriginal(() => this.onOriginalChanged())
     this.listen()
     this.copy.focus()
@@ -45,9 +62,7 @@ export class TextEditSession {
 
   /** Starts editing `element` if the server can trace its text to one place in the sources; otherwise explains why not. */
   static async start(
-    element: HTMLElement,
-    slide: ActiveSlide,
-    point: { x: number; y: number },
+    { element, slide, point }: TextClick,
     deps: TextEditDependencies,
   ): Promise<TextEditSession | null> {
     // Locked from the click on: keys typed while the server answers must not page through the deck.
@@ -63,7 +78,7 @@ export class TextEditSession {
       deps.onEnd()
       return null
     }
-    return new TextEditSession(current.element, current.slide, target, deps, unlockShortcuts, point)
+    return new TextEditSession({ ...current, point, target, unlockShortcuts }, deps)
   }
 
   get editing(): boolean {

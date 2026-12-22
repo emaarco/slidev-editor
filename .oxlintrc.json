@@ -1,30 +1,38 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "import", "vue"],
+  "plugins": ["eslint", "typescript", "unicorn", "import", "vue"],
+  "jsPlugins": ["./tooling/oxlint-plugin-encapsulation.mjs"],
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true
+  },
   "categories": {
     "correctness": "error",
-    "suspicious": "warn"
+    "suspicious": "error"
   },
   "rules": {
-    "no-console": [
-      "warn",
-      {
-        "allow": ["warn", "error"]
-      }
-    ],
+    "no-console": ["error", { "allow": ["warn", "error"] }],
+    "no-underscore-dangle": ["error", { "allow": ["__name", "__vueParentComponent", "__dirname"] }],
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    "import/no-cycle": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/consistent-type-imports": "error",
     "typescript/no-explicit-any": "error",
-    "no-underscore-dangle": [
-      "warn",
-      {
-        "allow": ["__name", "__vueParentComponent", "__dirname"]
-      }
-    ],
-    "import/no-unassigned-import": [
-      "warn",
-      {
-        "allow": ["**/*.css"]
-      }
-    ]
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unsafe-type-assertion": "off",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+
+    "complexity": ["error", 10],
+    "max-depth": ["error", 3],
+    "max-params": ["error", 3],
+    "max-lines-per-function": ["error", { "max": 60, "skipBlankLines": true, "skipComments": true }],
+
+    "encapsulation/no-module-state": "error",
+    "encapsulation/no-open-field": "error",
+    "encapsulation/no-utility-module": "error",
+    "encapsulation/no-export-all": "error"
   },
   "ignorePatterns": ["**/dist/**", "**/node_modules/**"],
   "overrides": [
@@ -32,6 +40,28 @@
       "files": ["scripts/**"],
       "rules": {
         "no-console": "off"
+      }
+    },
+    {
+      "files": ["**/test/**", "e2e/**"],
+      "rules": {
+        "encapsulation/no-module-state": "off",
+        "typescript/no-non-null-assertion": "off",
+        "max-lines-per-function": "off"
+      }
+    },
+    {
+      "files": ["**/*.test.ts"],
+      "plugins": ["eslint", "typescript", "unicorn", "import", "vue", "vitest"],
+      "rules": {
+        "vitest/expect-expect": "error",
+        "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+        "vitest/no-conditional-in-test": "error",
+        "vitest/no-conditional-expect": "error",
+        "vitest/no-standalone-expect": "error",
+        "vitest/no-identical-title": "error",
+        "vitest/no-focused-tests": "error",
+        "vitest/no-disabled-tests": "error"
       }
     }
   ]

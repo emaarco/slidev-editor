@@ -1,7 +1,7 @@
 import { defineEditorAdapter, EDITOR_CONTRACT_VERSION, type EditCandidate } from 'slidev-addon-editor/contract'
 
 /** Components of slidev-addon-diagram-js that render a BPMN file from `bpmnFilePath`. */
-const DIAGRAM_JS_COMPONENTS = new Set([
+const DIAGRAM_JS_COMPONENTS: ReadonlySet<string> = new Set([
   'Bpmn',
   'BpmnModeler',
   'BpmnTokenSimulation',
@@ -50,9 +50,9 @@ export const bpmnAdapter = defineEditorAdapter({
     // Centred, and scaled down only when the diagram is larger than the window (never zoomed in). The container
     // gets its size with the window's layout, so wait for that first.
     await sizeOf(canvas)
-    ;(modeler.get('canvas') as { zoom(level: 'fit-viewport', center: 'auto'): number }).zoom('fit-viewport', 'auto')
+    modeler.get<{ zoom(level: 'fit-viewport', center: 'auto'): number }>('canvas').zoom('fit-viewport', 'auto')
 
-    const commandStack = modeler.get('commandStack') as { canUndo(): boolean }
+    const commandStack = modeler.get<{ canUndo(): boolean }>('commandStack')
     modeler.on('commandStack.changed', () => setDirty(commandStack.canUndo()))
 
     return {

@@ -13,10 +13,19 @@ interface VueInstanceLike {
  * the Vue component instances that rendered it, innermost first, up to the slide's own layout.
  */
 export function editCandidatesAt(target: Element, slideRoot: HTMLElement): EditCandidate[] {
+  return [...elementCandidates(target, slideRoot), ...componentCandidates(target, slideRoot)]
+}
+
+function elementCandidates(target: Element, slideRoot: HTMLElement): EditCandidate[] {
   const candidates: EditCandidate[] = []
   for (let element: Element | null = target; element && slideRoot.contains(element); element = element.parentElement) {
     candidates.push({ element, componentName: null, props: attributesOf(element) })
   }
+  return candidates
+}
+
+function componentCandidates(target: Element, slideRoot: HTMLElement): EditCandidate[] {
+  const candidates: EditCandidate[] = []
   const seen = new Set<VueInstanceLike>()
   for (let instance = ownerOf(target); instance && !seen.has(instance); instance = instance.parent) {
     seen.add(instance)
