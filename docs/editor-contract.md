@@ -4,8 +4,8 @@ The contract lets any Slidev addon offer a specialised editor for something on a
 diagram, Excalidraw for a drawing, a form for a chart's data. In edit mode the person clicks the component, the host
 (`slidev-addon-editor`) opens a window, your adapter runs its editor inside it, and the host saves the file.
 
-The BPMN and Excalidraw editors that come with the addon are written against the same contract, with no private access
-(`packages/editor/src/editors`; a test keeps them to the public API).
+The editors that come with the addon (BPMN, Excalidraw, diagram-js) are written against the same contract, with no
+private access (`packages/editor/src/editors`; a test keeps them to the public API).
 
 ## Responsibilities
 
@@ -223,7 +223,7 @@ export default defineAppSetup(async () => {
 }
 ```
 
-A full-size example is [`packages/editor-diagram-js`](../packages/editor-diagram-js): five adapters that open the
+A full-size example is [`src/editors/diagram-js`](../packages/editor/src/editors/diagram-js): five adapters that open the
 modelers of slidev-addon-diagram-js and use the `candidate` in `mount` to pass a component's `engine` on.
 
 A deck then lists `slidev-addon-text-file-editor` under `addons:`. The demo deck does, and the end-to-end test

@@ -1,5 +1,6 @@
 import type { ResolvedSlidevOptions } from '@slidev/types'
 import { bpmnAssets } from '../src/editors/bpmn/server.ts'
+import { diagramJsAssets } from '../src/editors/diagram-js/server.ts'
 import { excalidrawAssets } from '../src/editors/excalidraw/server.ts'
 import { editorPlugin } from '../src/server/index.ts'
 
@@ -9,5 +10,5 @@ import { editorPlugin } from '../src/server/index.ts'
  */
 export default (options: ResolvedSlidevOptions) => {
   if (options.mode !== 'dev' || options.data.config.editor === false) return []
-  return [editorPlugin(options), bpmnAssets(), excalidrawAssets()]
+  return [editorPlugin(options), bpmnAssets(), excalidrawAssets(), diagramJsAssets()]
 }

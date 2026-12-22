@@ -6,8 +6,9 @@
 
 - **The core** is the host. It owns edit mode, text editing, the editor window and the dev-server endpoints, and it
   knows no editor.
-- **The editors** (BPMN, Excalidraw) are adapters. Each one registers itself through the core's public contract, and
-  the core asks its registry which adapter claims the component that was clicked.
+- **The editors** (BPMN, Excalidraw, the notations of slidev-addon-diagram-js) are adapters. Each one registers itself
+  through the core's public contract, and the core asks its registry which adapter claims the component that was
+  clicked.
 
 The built-in editors use the same public API as an editor from another addon: `slidev-addon-editor/contract` in the
 browser, `slidev-addon-editor/server` in the dev server (`test/editorBoundaries.test.ts` enforces it). A new editor is
@@ -33,10 +34,10 @@ flowchart TB
     subgraph builtin["built-in editors (src/editors)"]
       bpmn["bpmn<br/>bpmn-js Modeler"]
       excalidraw["excalidraw<br/>Excalidraw"]
+      diagramjs["diagram-js<br/>BPMN · DMN · Wardley · Team Topologies · Event Storming<br/>(modelers of slidev-addon-diagram-js)"]
     end
   end
 
-  diagramjs["slidev-addon-editor-diagram-js<br/>BPMN · DMN · Wardley · Team Topologies · Event Storming<br/>(modelers of slidev-addon-diagram-js)"]
   third["another addon's editor<br/>e.g. examples/text-file-editor"]
 
   bpmn -- "registerEditorAdapter()" --> contract
@@ -88,25 +89,25 @@ sequenceDiagram
 
 | Path | Published as | Concern |
 |---|---|---|
-| `packages/editor` | `slidev-addon-editor` | The core and the built-in BPMN and Excalidraw editors |
-| `packages/editor-diagram-js` | `slidev-addon-editor-diagram-js` | Editors for the five notations of slidev-addon-diagram-js, in its own modelers |
+| `packages/editor` | `slidev-addon-editor` | The core and the built-in BPMN, Excalidraw and diagram-js editors |
 | `examples/text-file-editor` | not published | The minimal third-party editor addon from the contract docs |
 | `examples/demo` | not published | Miragon-themed demo deck; the end-to-end tests run against it |
 
 Like other Slidev addons, the package ships TypeScript and Vue sources; Slidev's Vite compiles them, so there is no
 separate build step.
 
-### slidev-addon-editor-diagram-js
+### The diagram-js editors
 
-An editor package of its own, written like any third-party addon: it imports only `slidev-addon-editor/contract` and
-`/server`. Its adapters open the modelers slidev-addon-diagram-js already has (`ModelerNotation.openModeler`, with
-`exportSource` to save and `fit` to centre), so a diagram looks and behaves as in diagram-js' own workspace. They claim
-diagram-js components by name and file prop (`dmnFilePath`, `wardleyMapFilePath`, …) with priority 1, so a diagram-js
-`<Bpmn>` opens in diagram-js' BPMN modeler rather than the built-in one.
+`src/editors/diagram-js` opens the modelers slidev-addon-diagram-js already has (`ModelerNotation.openModeler`, with
+`exportSource` to save and `fit` to centre), so a diagram looks and behaves as in diagram-js' own workspace. The
+adapters claim diagram-js components by name and file prop (`dmnFilePath`, `wardleyMapFilePath`, …) with priority 1, so
+a diagram-js `<Bpmn>` opens in diagram-js' BPMN modeler; the built-in one (`src/editors/bpmn`) opens every other
+component with a `.bpmn` prop.
 
-diagram-js has no public API for its modelers yet, so the package loads its sources (`slidev-addon-diagram-js/src/…`)
-and names the one minor version it was written against as peer dependency (`>=2.19.0 <2.20.0`). A diagram-js minor
-release means a check and a new version of this package; a public export from diagram-js would end that.
+diagram-js has no public API for its modelers yet, so the editors load its sources (`slidev-addon-diagram-js/src/…`)
+and `package.json` names the one minor version they were written against (`~2.19.2`). A diagram-js minor release means
+a check and a new version of this package; a public export from diagram-js would end that. A deck that shows no
+diagram-js component needs no such addon: the sources are loaded only when one of the modelers opens.
 
 ### One package now, more later
 
@@ -133,7 +134,7 @@ packages/editor/
 ├── vite.config.ts                            one copy of the registry (no pre-bundling), editor dependencies
 └── src/
     ├── contract/        public editor contract: types, EDITOR_CONTRACT_VERSION, register/define
-    ├── editors/         built-in editors, each like a separate addon: bpmn/, excalidraw/
+    ├── editors/         built-in editors, each like a separate addon: bpmn/, diagram-js/, excalidraw/
     ├── shared/          plain data shared by browser and server: HTTP protocol, visible-text rules
     ├── client/
     │   ├── api/         EditApi: the browser end of the endpoints

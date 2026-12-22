@@ -23,7 +23,8 @@ code or leaving the deck for another tool.
   `<Card title>`; formatting stays as written ([what can be edited](docs/text-editing.md)).
 - **Diagrams in their own editor.** A BPMN diagram (a [slidev-addon-diagram-js](https://github.com/emaarco/slidev-addon-diagram-js)
   component, or any component prop ending in `.bpmn`) opens in the bpmn.io modeler, an Excalidraw drawing
-  (`.excalidraw`, `.excalidraw.json`, `.excalidraw.svg` with the scene embedded) in Excalidraw; **Save** writes the
+  (`.excalidraw`, `.excalidraw.json`, `.excalidraw.svg` with the scene embedded) in Excalidraw. The DMN, Wardley Map,
+  Team Topologies and Event Storming diagrams of slidev-addon-diagram-js open in its own modelers. **Save** writes the
   file.
 - **Nothing silently overwritten.** If a text has no single source or its file changed on disk, nothing is written and
   you can open the source instead.
@@ -45,12 +46,8 @@ addons:
   - slidev-addon-editor
 ```
 
-It brings the BPMN and Excalidraw editors along. Diagrams outside `public/`, like the Miragon deck's
+It brings every editor along. Diagrams outside `public/`, like the Miragon deck's
 `chapter/<name>/resources/`, need [three lines of headmatter](docs/editor-contract.md#asset-folders).
-
-Does your deck use [slidev-addon-diagram-js](https://github.com/emaarco/slidev-addon-diagram-js) (2.19)? Add
-`slidev-addon-editor-diagram-js` the same way, and its BPMN, DMN, Wardley Map, Team Topologies and Event Storming
-diagrams open in diagram-js' own modelers.
 
 ## Get started
 

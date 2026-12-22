@@ -20,7 +20,7 @@ function importsOf(path: string): string[] {
 
 describe('built-in editors', () => {
   it('are found', () => {
-    expect(new Set(editorFiles.map((file) => file.editor))).toEqual(new Set(['bpmn', 'excalidraw']))
+    expect(new Set(editorFiles.map((file) => file.editor))).toEqual(new Set(['bpmn', 'diagram-js', 'excalidraw']))
   })
 
   it.each(editorFiles.map((file) => [relative(EDITORS, file.path), file] as const))(
