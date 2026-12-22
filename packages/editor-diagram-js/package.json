@@ -4,7 +4,7 @@
   "description": "Opens the BPMN, DMN, Wardley Map, Team Topologies and Event Storming diagrams of slidev-addon-diagram-js in its own modelers from the slide, through slidev-addon-editor, and saves them back.",
   "type": "module",
   "license": "MIT",
-  "author": "Marco Sch\u00e4ck",
+  "author": "Marco Schäck",
   "homepage": "https://github.com/emaarco/slidev-editor#readme",
   "bugs": "https://github.com/emaarco/slidev-editor/issues",
   "repository": {
