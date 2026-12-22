@@ -5,7 +5,7 @@ diagram, Excalidraw for a drawing, a form for a chart's data. In edit mode the p
 (`slidev-addon-editor`) opens a window, your adapter runs its editor inside it, and the host saves the file.
 
 The editors that come with the addon (BPMN, Excalidraw, diagram-js) are written against the same contract, with no
-private access (`packages/editor/src/editors`; a test keeps them to the public API).
+private access (`packages/editor/src/editors`; `npm run lint:architecture` keeps them to the public API).
 
 ## Responsibilities
 

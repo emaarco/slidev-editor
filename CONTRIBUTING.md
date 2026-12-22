@@ -8,6 +8,7 @@
 | `examples/text-file-editor` | The minimal third-party editor from the contract docs |
 | `examples/demo` | Demo deck on the Miragon theme; the end-to-end tests run against it |
 | `e2e/` | Playwright tests |
+| `guardrails/` | Proof that every lint and architecture rule fires, on planted violations in `guardrails/fixtures` |
 | `docs/` | Text editing, editor contract, architecture, survey |
 
 How the core and the editors depend on each other: [docs/architecture.md](docs/architecture.md).
@@ -30,9 +31,11 @@ npx playwright install chromium   # once, for the end-to-end tests
 | `npm run test:e2e` | End-to-end tests (Playwright) against `slidev dev` of the demo deck on port 3090 |
 | `npm run typecheck` | `vue-tsc` over all packages, examples and tests |
 | `npm run lint` | oxlint, and bpmnlint with the strict Miragon rules (`.bpmnlintrc`) on the demo deck's BPMN models |
+| `npm run lint:architecture` | dependency-cruiser: which module may import which (`.dependency-cruiser.cjs`) |
+| `npm run lint:unused` | knip: no unused file, export or dependency |
 | `npm run format` / `npm run format:check` | Prettier |
 | `npm run build` | Builds the demo deck and checks that the build contains no edit-mode code |
-| `npm run check` | Format check, lint, typecheck, unit tests and build |
+| `npm run check` | Format check, all lints, typecheck, unit tests and build |
 | `npm run record:gifs` | Re-records the README's GIF (`docs/images/editing.gif`) from the running demo deck (`npm run dev` first, or set `DECK_URL`); needs `ffmpeg` |
 
 The end-to-end tests edit the demo deck's real files and restore them after each test. Do not run them while you edit
@@ -57,7 +60,9 @@ the README and LICENSE into the package with links that work on npmjs.com.
 
 - Commit messages and pull request titles follow Conventional Commits.
 - Every module has one concern and a small public surface. Editors, the built-in ones in `src/editors` included, use
-  only `slidev-addon-editor/contract` and `slidev-addon-editor/server` (`test/editorBoundaries.test.ts`).
+  only `slidev-addon-editor/contract` and `slidev-addon-editor/server` (`.dependency-cruiser.cjs`).
+- Every lint or architecture rule comes with a fixture that breaks it (`guardrails/`). A finding is fixed in the code: no
+  disable comment, no raised limit.
 - A change that writes to a user's file is proven at unit level first (`packages/editor/test`).
 
 ## Releasing

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Notification, NotificationAction, Notifications } from './Notifications.ts'
+import type { Notification, NotificationAction, Notifications } from '../notifications/Notifications.ts'
 
 const props = defineProps<{ notifications: Notifications }>()
 

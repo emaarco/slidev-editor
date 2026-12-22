@@ -4,7 +4,7 @@ import { join } from 'node:path'
 const DECK = join(import.meta.dirname, '../examples/demo')
 
 /** The demo deck's files the tests change; each test restores them so the next one starts from the same deck. */
-export const deckFiles = {
+const deckFiles = {
   slides: join(DECK, 'slides.md'),
   chapter: join(DECK, 'chapter/01-diagrams/01-diagrams.md'),
   bpmn: join(DECK, 'public/recruitment.bpmn'),

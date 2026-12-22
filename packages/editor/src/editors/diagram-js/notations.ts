@@ -1,7 +1,7 @@
 import type { EditCandidate } from 'slidev-addon-editor/contract'
 
 /** What the adapter needs of a slidev-addon-diagram-js modeler session (its `ModelerSession`). */
-export interface ModelerSession {
+interface ModelerSession {
   exportChanges(): Promise<string | null>
   exportSource(): Promise<string>
   onChange(listener: (change: string) => void): void

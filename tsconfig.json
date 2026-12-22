@@ -28,6 +28,7 @@
     "examples/demo/setup/**/*",
     "examples/demo/components/**/*",
     "e2e/**/*",
+    "guardrails/*.ts",
     "*.ts",
     "types/**/*"
   ]

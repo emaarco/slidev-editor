@@ -3,10 +3,10 @@ import type { EditorContext, EditorInstance } from '../../contract/EditorAdapter
 import type { EditFailure } from '../../shared/protocol.ts'
 import type { EditApi } from '../api/EditApi.ts'
 import type { AdapterMatch } from '../registry/EditorRegistry.ts'
-import type { Notifications } from '../ui/Notifications.ts'
+import type { Notifications } from '../notifications/Notifications.ts'
 import { resolveAssetUrl } from './resolveAssetUrl.ts'
 
-export type EditorPhase = 'loading' | 'open' | 'saving' | 'conflict' | 'failed' | 'closed'
+type EditorPhase = 'loading' | 'open' | 'saving' | 'conflict' | 'failed' | 'closed'
 
 interface EditorState {
   phase: EditorPhase
