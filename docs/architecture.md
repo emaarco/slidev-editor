@@ -111,8 +111,11 @@ diagram-js component needs no such addon: the sources are loaded only when one o
 
 ### One package now, more later
 
+Why one package: [ADR-0001](adr/0001-one-package.md).
+
 The editors ship inside the core for now, so a deck installs one addon. That costs decks that only edit text the
-download of bpmn-js and Excalidraw with React (they are loaded only in `slidev dev` and never reach a built deck).
+download of bpmn-js, slidev-addon-diagram-js and Excalidraw with React (they are loaded only in `slidev dev` and never
+reach a built deck).
 Each folder under `src/editors` is laid out like an addon of its own (`<name>Adapter.ts` for the browser,
 `server.ts` for the dev server), so moving one into its own package `slidev-addon-editor-<name>` means:
 

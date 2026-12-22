@@ -47,3 +47,26 @@ jobs:
           name: playwright-traces
           path: test-results/
           retention-days: 7
+
+  # A changed guardrail is allowed but never silent.
+  guardrails:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Point out changed guardrails
+        run: |
+          changed="$(git diff --name-only HEAD^1 HEAD -- \
+            .oxlintrc.json .bpmnlintrc .dependency-cruiser.cjs knip.jsonc tsconfig.json vitest.config.ts .npmrc \
+            .claude/settings.json tooling guardrails)"
+          [ -z "$changed" ] && exit 0
+          echo "### Changed guardrails" >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r file; do
+            echo "::warning file=${file},title=Guardrail changed::${file} is a guardrail. Say in the pull request why it changes."
+            echo "- \`${file}\`" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$changed"
