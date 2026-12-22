@@ -2,10 +2,7 @@
 import { useDarkMode } from '@slidev/client'
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { EditApi } from '../api/EditApi.ts'
-import { editCandidatesAt } from '../dom/editCandidates.ts'
-import { isPropText } from '../dom/propText.ts'
-import { type ActiveSlide, activeSlideOf } from '../dom/slideDom.ts'
-import { textElementAt } from '../dom/textElements.ts'
+import { type EditTarget, editTargetAt } from '../dom/editTarget.ts'
 import { editModeEnabled } from '../editMode.ts'
 import { EditorSession } from '../editors/EditorSession.ts'
 import { type AdapterMatch } from '../registry/EditorRegistry.ts'
@@ -15,14 +12,6 @@ import { type TextClick, TextEditSession } from '../text/TextEditSession.ts'
 import EditorWindow from './EditorWindow.vue'
 import NotificationStack from './NotificationStack.vue'
 import { Notifications } from '../notifications/Notifications.ts'
-
-type Target =
-  | {
-      readonly kind: 'editor'
-      readonly element: Element
-      readonly match: AdapterMatch
-    }
-  | { readonly kind: 'text'; readonly element: HTMLElement; readonly slide: ActiveSlide }
 
 const bridge = new SlidevBridge()
 const api = new EditApi()
@@ -35,17 +24,7 @@ const editor = shallowRef<{ session: EditorSession; unlockShortcuts: () => void 
 let textSession: TextEditSession | null = null
 let starting = false
 
-function targetAt(element: Element | null): Target | null {
-  const slide = activeSlideOf(element)
-  if (!element || !slide) return null
-  const [match] = editorRegistry.matchesFor(editCandidatesAt(element, slide.root))
-  const text = textElementAt(element, slide)
-  if (match && !(text && isPropText(text.textContent ?? '', match.candidate)))
-    return { kind: 'editor', element: match.candidate.element, match }
-  return text ? { kind: 'text', element: text, slide } : null
-}
-
-function labelOf(target: Target): string {
+function labelOf(target: EditTarget): string {
   return target.kind === 'text' ? 'Edit text' : `Open in ${target.match.adapter.label}`
 }
 
@@ -54,13 +33,13 @@ function onPointerMove(event: PointerEvent): void {
     hovered.value = null
     return
   }
-  const target = targetAt(event.target as Element)
+  const target = editTargetAt(event.target as Element, editorRegistry)
   hovered.value = target ? { rect: target.element.getBoundingClientRect(), label: labelOf(target) } : null
 }
 
 function onClick(event: MouseEvent): void {
   if (!active.value || editor.value || starting) return
-  const target = targetAt(event.target as Element)
+  const target = editTargetAt(event.target as Element, editorRegistry)
   if (!target) return
   event.preventDefault()
   event.stopPropagation()

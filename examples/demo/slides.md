@@ -80,3 +80,14 @@ eyebrow: Diagrams of slidev-addon-diagram-js
   <TeamTopologies teamTopologiesFilePath="/online-shop.tt" height="320px" />
   <EventStorming eventStormingFilePath="/order-checkout.storm" height="320px" />
 </div>
+
+---
+layout: bpmn
+title: A layout that shows a diagram
+eyebrow: Diagram and text on one slide
+diagram: /recruitment.bpmn
+mode: static
+height: 300px
+---
+
+Click the diagram to change the process, or this caption to change the text.
