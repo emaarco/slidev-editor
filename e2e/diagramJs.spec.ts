@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { type DeckFile, readDeckFile, snapshotDeck } from './deckFiles.ts'
 import { openEditorOn, openSlide, saveAndClose } from './editMode.ts'
 
-// slidev-addon-editor-diagram-js: the diagrams of slidev-addon-diagram-js open in its own modelers.
+// The diagrams of slidev-addon-diagram-js open in its own modelers.
 let restore: () => Promise<void>
 test.beforeEach(async () => {
   restore = await snapshotDeck()

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { DIAGRAM_JS_EXTENSIONS } from '../setup/vite-plugins.ts'
-import { diagramFileOf } from '../src/diagramJsAdapter.ts'
-import { DIAGRAM_JS_NOTATIONS } from '../src/notations.ts'
+import { DIAGRAM_JS_EXTENSIONS } from '../../src/editors/diagram-js/server.ts'
+import { diagramFileOf } from '../../src/editors/diagram-js/diagramJsAdapter.ts'
+import { DIAGRAM_JS_NOTATIONS } from '../../src/editors/diagram-js/notations.ts'
 
 const notation = (id: string) => DIAGRAM_JS_NOTATIONS.find((entry) => entry.id === id)!
 const candidate = (componentName: string | null, props: Record<string, unknown>) => ({

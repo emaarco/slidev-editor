@@ -36,7 +36,7 @@ const engineOf = (props: EditCandidate['props']) => (typeof props.engine === 'st
 
 /**
  * The notations slidev-addon-diagram-js renders and models. The modules are its own sources (`src/…`), loaded on
- * demand, so this package works with exactly the minor version its peer dependency names.
+ * demand, so this editor works with exactly the minor version `package.json` names.
  */
 export const DIAGRAM_JS_NOTATIONS: readonly DiagramJsNotation[] = [
   {

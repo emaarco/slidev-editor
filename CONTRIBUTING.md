@@ -4,8 +4,7 @@
 
 | Path | What it is |
 |---|---|
-| `packages/editor` | The addon (`slidev-addon-editor`): the core and, under `src/editors`, the BPMN and Excalidraw editors |
-| `packages/editor-diagram-js` | `slidev-addon-editor-diagram-js`: editors for slidev-addon-diagram-js' notations, through the contract |
+| `packages/editor` | The addon (`slidev-addon-editor`): the core and, under `src/editors`, the BPMN, Excalidraw and diagram-js editors |
 | `examples/text-file-editor` | The minimal third-party editor from the contract docs |
 | `examples/demo` | Demo deck on the Miragon theme; the end-to-end tests run against it |
 | `e2e/` | Playwright tests |
@@ -64,21 +63,32 @@ the README and LICENSE into the package with links that work on npmjs.com.
 ## Releasing
 
 [release-please](https://github.com/googleapis/release-please) keeps a release PR open on `main` that bumps
-the packages under `packages/` and writes their `CHANGELOG.md` from the Conventional Commits since the last release (`feat` raises
-the minor version, everything else the patch version, while the version is below 1.0). Merging the release PR tags each
-released package (`slidev-addon-editor-v0.2.0`) and publishes it to npm with
+`packages/editor` and writes its `CHANGELOG.md` from the Conventional Commits since the last release (`feat` raises the
+minor version, everything else the patch version, while the version is below 1.0). Merging the release PR tags the
+release (`slidev-addon-editor-v0.2.0`) and publishes it to npm with
 [trusted publishing](https://docs.npmjs.com/trusted-publishers) and provenance; no npm token is stored.
 
-One-time setup:
+One-time setup, in this order:
 
 1. **GitHub App:** set the repository variable `RELEASE_PLEASE_APP_CLIENT_ID` and the secret
    `RELEASE_PLEASE_APP_PRIVATE_KEY`. Until then the release workflow skips every job.
-2. **First version by hand:** npm binds a trusted publisher only to a package that exists. After the first release PR
-   is merged, check out its tags and run `npm publish -w packages/editor --access public`, then the same for
-   `packages/editor-diagram-js`.
-3. **Trusted publisher:** on npmjs.com, in each package's settings, add a GitHub Actions trusted publisher:
-   repository `emaarco/slidev-editor`, workflow `release-please.yml`, no environment. Every later release publishes
-   from CI.
+2. **A beta by hand:** npm binds a trusted publisher only to a package that exists. Before the first release PR is
+   merged, publish a beta from `main`, then undo the version change:
 
-From **Actions**, **Release** runs by hand too: `dry_run` checks the packaging without releasing,
-`beta_package` with `beta_version` publishes one package from the selected branch under the `beta` dist-tag.
+   ```bash
+   npm login
+   npm pkg set version=0.1.0-beta.0 -w packages/editor
+   npm publish -w packages/editor --access public --tag beta
+   git restore packages/editor/package.json
+   ```
+
+3. **Trusted publisher:** let `release-please.yml` publish the package, without a GitHub environment:
+
+   ```bash
+   npm trust github slidev-addon-editor --file release-please.yml --repo emaarco/slidev-editor --allow-publish
+   ```
+
+4. **Merge the release PR.** This release and every later one is published from CI.
+
+From **Actions**, **Release** runs by hand too: `dry_run` checks the packaging without releasing, `beta_version`
+publishes that version from the selected branch under the `beta` dist-tag.

@@ -7,7 +7,7 @@ import {
 import type { DiagramJsNotation } from './notations.ts'
 
 /**
- * Above the built-in BPMN editor of slidev-addon-editor (priority 0): a diagram-js component opens in diagram-js' own
+ * Above the BPMN editor in `../bpmn` (priority 0): a diagram-js component opens in diagram-js' own
  * modeler, the one its workspace shows mid-talk.
  */
 const PRIORITY = 1

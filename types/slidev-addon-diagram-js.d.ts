@@ -1,7 +1,7 @@
-// Type-checking stand-in for the slidev-addon-diagram-js sources packages/editor-diagram-js loads: the package ships
+// Type-checking stand-in for the slidev-addon-diagram-js sources the diagram-js editors load: the package ships
 // TypeScript sources written for its own compiler settings, not for this repository's strict ones. The adapter
-// relies only on the shapes in packages/editor-diagram-js/src/notations.ts.
-import type { ModelerNotation, ThemeName } from '../packages/editor-diagram-js/src/notations.ts'
+// relies only on the shapes in packages/editor/src/editors/diagram-js/notations.ts.
+import type { ModelerNotation, ThemeName } from '../packages/editor/src/editors/diagram-js/notations.ts'
 
 export interface DiagramTheme {
   readonly __theme: ThemeName

@@ -6,7 +6,8 @@ export default {
   },
   optimizeDeps: {
     // Editors import `slidev-addon-editor/contract`; not pre-bundling the package keeps one copy of its registry.
-    exclude: ['slidev-addon-editor'],
+    // The diagram-js sources load only when one of their modelers opens, so a deck without that addon must not bundle them.
+    exclude: ['slidev-addon-editor', 'slidev-addon-diagram-js'],
     include: ['bpmn-js/lib/Modeler', '@excalidraw/excalidraw', 'react', 'react-dom/client'],
   },
 }
