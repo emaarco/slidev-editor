@@ -1,6 +1,6 @@
 {
   "name": "slidev-addon-editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The last mile for Slidev decks, also the ones your AI agent wrote: click a text, a BPMN diagram or an Excalidraw drawing in `slidev dev`, change it on the slide, and it is saved to your deck's files.",
   "type": "module",
   "license": "MIT",
