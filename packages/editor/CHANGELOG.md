@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/emaarco/slidev-editor/compare/slidev-addon-editor-v0.2.0...slidev-addon-editor-v0.3.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* move to Node 26.15.1 and require Node 24 ([#33](https://github.com/emaarco/slidev-editor/issues/33))
+
+### Build System
+
+* move to Node 26.15.1 and require Node 24 ([#33](https://github.com/emaarco/slidev-editor/issues/33)) ([431be67](https://github.com/emaarco/slidev-editor/commit/431be67561caab7ad8df28b311da5e39bb6e865b539c7bd324d837127f6c4adf))
+
 ## [0.2.0](https://github.com/emaarco/slidev-editor/compare/slidev-addon-editor-v0.1.0...slidev-addon-editor-v0.2.0) (2026-12-23)
 
 
