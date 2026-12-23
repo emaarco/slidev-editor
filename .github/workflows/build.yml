@@ -28,6 +28,11 @@ jobs:
         with:
           files: package.json
 
+      - uses: miragon/pin-npm-dependencies@3f7f02fa2454cdd2cdb65df19b081c0d77d301a5 # v1.2.2
+        with:
+          root-path: examples
+          check-peer-dependencies: 'true'
+
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint

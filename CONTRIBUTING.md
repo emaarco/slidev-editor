@@ -76,6 +76,10 @@ minor version, everything else the patch version, while the version is below 1.0
 release (`slidev-addon-editor-v0.2.0`) and publishes it to npm with
 [trusted publishing](https://docs.npmjs.com/trusted-publishers) and provenance; no npm token is stored.
 
+The examples pin every dependency to an exact version, `slidev-addon-editor` included. The release PR raises that version
+through `extra-files` in `release-please-config.json`: a new example that depends on the addon needs an entry there for
+its `package.json` and one for `package-lock.json`.
+
 One-time setup, in this order:
 
 1. **GitHub App:** set the repository variable `RELEASE_PLEASE_APP_CLIENT_ID` and the secret
