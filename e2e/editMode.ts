@@ -5,12 +5,20 @@ export async function openSlide(page: Page, no: number): Promise<Locator> {
   await page.goto(`/${no}`, { waitUntil: 'networkidle' })
   const slide = page.locator('.slidev-page.slidev-page-active')
   await expect(slide).toBeVisible()
+  await revealNavigationBar(page)
   const toggle = page.locator('[data-slidev-addon-editor-toggle]')
   if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click()
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   // The edit layer loads on demand; it renders its root once edit mode is on.
   await expect(page.locator('.sae-root')).toBeAttached()
   return slide
+}
+
+/** Newer Slidev versions show the navigation bar only while the mouse is in the bottom left corner. */
+async function revealNavigationBar(page: Page): Promise<void> {
+  const viewport = page.viewportSize()
+  if (!viewport) throw new Error('the page has no fixed viewport')
+  await page.mouse.move(20, viewport.height - 20, { steps: 4 })
 }
 
 /** Clicks near the end of `element`, so typing appends to its text. */
