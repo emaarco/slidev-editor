@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/emaarco/slidev-editor/compare/slidev-addon-editor-v0.1.0...slidev-addon-editor-v0.2.0) (2026-12-23)
+
+
+### Features
+
+* **editor:** install slidev-addon-diagram-js only in decks that use it ([#31](https://github.com/emaarco/slidev-editor/issues/31)) ([b5c2d70](https://github.com/emaarco/slidev-editor/commit/b5c2d70a8a7e86747cdf2107357face0fea28b832af1227157dd54e70793cab7))
+
+
+### Bug Fixes
+
+* **deps:** bump the npm-minor-patch group with 12 updates ([#28](https://github.com/emaarco/slidev-editor/issues/28)) ([ed3ce4b](https://github.com/emaarco/slidev-editor/commit/ed3ce4b07df3dee43341d88792422b9abd771739f92ce86ebea768db5f759ea3))
+
 ## 0.1.0 (2026-12-22)
 
 
