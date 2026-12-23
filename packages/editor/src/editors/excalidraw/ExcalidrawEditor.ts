@@ -19,6 +19,8 @@ import {
 
 type ExcalidrawApi = Parameters<NonNullable<Parameters<typeof Excalidraw>[0]['excalidrawAPI']>>[0]
 type Scene = Awaited<ReturnType<typeof loadFromBlob>>
+type ExcalidrawFile = { readonly format: ExcalidrawFormat; readonly svgSettings: SvgExportSettings }
+type CanvasWiring = Pick<EditorContext, 'setDirty' | 'signal'> & { readonly host: HTMLElement }
 
 /** One mounted Excalidraw: reads the scene from the file, writes it back in the same format. */
 export class ExcalidrawEditor implements EditorInstance {
@@ -28,12 +30,20 @@ export class ExcalidrawEditor implements EditorInstance {
    */
   private savedVersion: number | null = null
   private serializedVersion = 0
+  private readonly file: ExcalidrawFile
 
   private constructor(
     private readonly root: Root,
     private readonly api: ExcalidrawApi,
-    private readonly file: { readonly format: ExcalidrawFormat; readonly svgSettings: SvgExportSettings },
-  ) {}
+    { file, host, setDirty, signal }: CanvasWiring & { readonly file: ExcalidrawFile },
+  ) {
+    this.file = file
+    const unsubscribe = api.onChange((elements) => setDirty(this.isDirty(elements)))
+    signal.addEventListener('abort', unsubscribe, { once: true })
+    const takeBaseline = (): void => this.takeBaseline()
+    host.addEventListener('pointerdown', takeBaseline, { capture: true, signal })
+    host.addEventListener('keydown', takeBaseline, { capture: true, signal })
+  }
 
   private takeBaseline(): void {
     this.savedVersion ??= getSceneVersion(this.api.getSceneElements())
@@ -44,7 +54,7 @@ export class ExcalidrawEditor implements EditorInstance {
   }
 
   static async mount(context: EditorContext, format: ExcalidrawFormat): Promise<ExcalidrawEditor> {
-    const { asset, container, colorScheme, setDirty } = context
+    const { asset, container, colorScheme } = context
     if (format === 'svg' && !hasEmbeddedScene(asset.content)) {
       throw new Error(`${asset.file} has no Excalidraw scene embedded. Export it from Excalidraw with "Embed scene".`)
     }
@@ -54,7 +64,6 @@ export class ExcalidrawEditor implements EditorInstance {
     container.append(host)
 
     const root = createRoot(host)
-    let editor: ExcalidrawEditor | null = null
     const api = await new Promise<ExcalidrawApi>((resolve) => {
       root.render(
         createElement(Excalidraw, {
@@ -66,17 +75,11 @@ export class ExcalidrawEditor implements EditorInstance {
           },
           theme: colorScheme,
           excalidrawAPI: resolve,
-          onChange: (elements) => {
-            if (editor) setDirty(editor.isDirty(elements))
-          },
         }),
       )
     })
-    editor = new ExcalidrawEditor(root, api, { format, svgSettings: svgExportSettingsOf(asset.content) })
-    const baseline = (): void => editor?.takeBaseline()
-    host.addEventListener('pointerdown', baseline, { capture: true, signal: context.signal })
-    host.addEventListener('keydown', baseline, { capture: true, signal: context.signal })
-    return editor
+    const file = { format, svgSettings: svgExportSettingsOf(asset.content) }
+    return new ExcalidrawEditor(root, api, { file, host, setDirty: context.setDirty, signal: context.signal })
   }
 
   async serialize(): Promise<string> {
