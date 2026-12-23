@@ -46,7 +46,8 @@ addons:
   - slidev-addon-editor
 ```
 
-It brings every editor along. Diagrams outside `public/`, like the Miragon deck's
+It brings the text, BPMN and Excalidraw editors along. The editors for slidev-addon-diagram-js turn on when your
+deck installs slidev-addon-diagram-js (`~2.19.2`). Diagrams outside `public/`, like the Miragon deck's
 `chapter/<name>/resources/`, need [three lines of headmatter](docs/editor-contract.md#asset-folders).
 
 ## Get started

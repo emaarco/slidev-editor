@@ -106,15 +106,19 @@ component with a `.bpmn` prop.
 
 diagram-js has no public API for its modelers yet, so the editors load its sources (`slidev-addon-diagram-js/src/…`)
 and `package.json` names the one minor version they were written against (`~2.19.2`). A diagram-js minor release means
-a check and a new version of this package; a public export from diagram-js would end that. A deck that shows no
-diagram-js component needs no such addon: the sources are loaded only when one of the modelers opens.
+a check and a new version of this package; a public export from diagram-js would end that.
+
+slidev-addon-diagram-js is an optional peer dependency: a deck that does not install it does not get it. `server.ts`
+looks for it when the dev server starts; without it, `setup/main.ts` registers none of these editors and the dev server
+allows none of their file types, so Vite never resolves its sources. The renderers' stylesheets
+(`@miragon/*-renderer`) come with slidev-addon-diagram-js and are resolved from it, not from this addon.
 
 ### One package now, more later
 
 Why one package: [ADR-0001](adr/0001-one-package.md).
 
 The editors ship inside the core for now, so a deck installs one addon. That costs decks that only edit text the
-download of bpmn-js, slidev-addon-diagram-js and Excalidraw with React (they are loaded only in `slidev dev` and never
+download of bpmn-js and Excalidraw with React (they are loaded only in `slidev dev` and never
 reach a built deck).
 Each folder under `src/editors` is laid out like an addon of its own (`<name>Adapter.ts` for the browser,
 `server.ts` for the dev server), so moving one into its own package `slidev-addon-editor-<name>` means:

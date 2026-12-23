@@ -12,6 +12,12 @@
       // The files Slidev loads by convention.
       "entry": ["global-top.vue", "custom-nav-controls.vue", "setup/*.ts"],
       "project": ["**/*.{ts,vue}"],
+      // Optional peers that come with slidev-addon-diagram-js; notations.ts loads their CSS only when its editors are on.
+      "ignoreDependencies": [
+        "@miragon/event-storming-renderer",
+        "@miragon/team-topologies-renderer",
+        "@miragon/wardley-renderer",
+      ],
     },
     "examples/demo": {
       // slides.md names the theme, the addons and the icons.
