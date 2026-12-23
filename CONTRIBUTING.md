@@ -16,7 +16,7 @@ How the core and the editors depend on each other: [docs/architecture.md](docs/a
 
 ## Setup
 
-Node.js 24 (22.12 is the minimum the addon needs) and npm. The repository is an npm workspace:
+Node.js 26 (`.nvmrc`; 24 is the minimum the addon needs) and npm. The repository is an npm workspace:
 
 ```bash
 npm install
