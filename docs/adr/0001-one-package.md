@@ -17,7 +17,8 @@ only through the public contract, as a third-party addon does.
 ## Consequences
 
 - **Positive:** one install, one line in the headmatter, one version and one release.
-- **Negative / trade-offs:** a deck that edits only text downloads bpmn-js, Excalidraw and slidev-addon-diagram-js too.
-  They load only when an editor opens and never reach a built deck.
+- **Negative / trade-offs:** a deck that edits only text downloads bpmn-js and Excalidraw too. They load only when an
+  editor opens and never reach a built deck. slidev-addon-diagram-js is an optional peer dependency, so only a deck
+  that uses it installs it.
 - **Neutral:** an editor can still move into its own package without code changes
   ([architecture](../architecture.md#one-package-now-more-later)).
