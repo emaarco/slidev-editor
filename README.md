@@ -33,7 +33,7 @@ code or leaving the deck for another tool.
 
 ## Install
 
-You need Slidev 53+, Node.js 22.12+ and npm (pnpm was not tested). In your deck:
+You need Slidev 53+, Node.js 24+ and npm (pnpm was not tested). In your deck:
 
 ```bash
 npm install slidev-addon-editor
