@@ -135,7 +135,7 @@ class EditRoutes {
     if (!isWrite) return replyJson(response, 405, { ok: false, reason: 'invalid-request', message: 'Use POST.' })
 
     const reply = await this.write(route, await readJsonBody(request))
-    replyJson(response, reply.status, reply.body)
+    return replyJson(response, reply.status, reply.body)
   }
 
   private routeAt(pathname: string): Route | undefined {
