@@ -116,7 +116,7 @@ export class TextEditSession {
     )
     // Keep showing the typed text until the deck has re-rendered the slide from the saved file.
     await Promise.race([this.deps.bridge.slideUpdated(this.slide.no, 5000), this.originalChanged()])
-    this.end()
+    return this.end()
   }
 
   cancel(): void {

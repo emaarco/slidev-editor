@@ -69,8 +69,11 @@ export class EditorSession {
     } catch (error) {
       return this.fail(`${this.label} could not open the file: ${EditorSession.describe(error)}`)
     }
-    if (this.isClosed()) return this.destroyInstance()
-    this.state.phase = 'open'
+    if (!this.isClosed()) {
+      this.state.phase = 'open'
+      return
+    }
+    return this.destroyInstance()
   }
 
   /**
@@ -86,7 +89,10 @@ export class EditorSession {
     const content = await this.contentOf(instance)
     if (content === null) return
     const result = await this.deps.api.writeAsset({ url: this.assetUrl, content, baseHash: this.baseHash, force })
-    if (!result.ok) return this.onSaveRefused(result)
+    if (!result.ok) {
+      this.onSaveRefused(result)
+      return
+    }
 
     this.baseHash = result.hash
     this.savedOnce = true
