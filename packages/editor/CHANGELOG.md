@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/emaarco/slidev-editor/compare/slidev-addon-editor-v0.3.0...slidev-addon-editor-v0.3.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** bump the npm-minor-patch group with 14 updates ([#37](https://github.com/emaarco/slidev-editor/issues/37)) ([6674819](https://github.com/emaarco/slidev-editor/commit/6674819f5dc83cbd4d9f2618da38d7c35af48d1149325b9c304f48d00f1b9688))
+
 ## [0.3.0](https://github.com/emaarco/slidev-editor/compare/slidev-addon-editor-v0.2.0...slidev-addon-editor-v0.3.0) (2026-12-29)
 
 
